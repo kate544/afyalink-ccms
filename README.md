@@ -13,15 +13,15 @@ Chronic Care Management System for remote patient monitoring in Kenya.
 ## Setup
 
 ### Backend
-cd backend
-npm install
-cp .env.example .env   # then fill in your values
-node server.js
+- cd backend
+- npm install
+- cp .env.example .env   # then fill in your values
+- node server.js
 
 ### Frontend
-cd client
-npm install
-npm run dev
+- cd client
+- npm install
+- npm run dev
 
 ## Features
 - Patient vitals logging (BP, glucose, respiratory)
