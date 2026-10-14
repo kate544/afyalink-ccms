@@ -1,0 +1,294 @@
+/* Core Structural Wrap */
+.pageWrapper {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: system-ui, sans-serif;
+  padding: 2rem 1rem;
+  transition: background-color 0.3s ease;
+  box-sizing: border-box;
+  
+  /* Eye-catching abstract medical tech background image network */
+  background-image: 
+    linear-gradient(rgba(13, 14, 18, 0.8), rgba(13, 14, 18, 0.85)), 
+    url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=2000&q=80');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+/* Update dashboard container to look sleek on top of the image */
+.dashboardContainer {
+  width: 100%;
+  max-width: 960px;
+  padding: 2rem;
+  border-radius: 16px;
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.9);
+  transition: all 0.3s ease;
+  backdrop-filter: blur(8px); /* Gives it a premium glass finish against the image */
+}
+
+/* --- Theme State Variants --- */
+.highContrastTheme .dashboardContainer {
+  background-color: #000000; /* Pure black layout stability */
+  border: 4px solid #ffffff; /* Ultra bold threshold boundary line */
+}
+
+.standardTheme .dashboardContainer {
+  background-color: rgba(13, 14, 18, 0.95); /* Subtle transparency to let the image hint through */
+  border: 2px solid #23262f;
+}
+
+/* Header Area styling */
+.headerBlock {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #23262f;
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.title {
+  font-size: 2.25rem;
+  font-weight: 900;
+  color: #2196f3;
+  margin: 0;
+  letter-spacing: -1px;
+}
+
+.subtitle {
+  margin: 0.25rem 0 0 0;
+  color: #777e90;
+  font-size: 0.95rem;
+}
+
+/* Interactive Badge Button */
+.contrastBadge {
+  padding: 0.5rem 1rem;
+  background: rgba(76, 175, 80, 0.1);
+  border: 2px solid #4caf50;
+  color: #4caf50;
+  font-weight: bold;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.contrastBadge:hover {
+  transform: translateY(-1px);
+}
+
+/* Profile Row Block */
+.userRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #14161d;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  border: 1px solid #23262f;
+  margin-bottom: 2rem;
+}
+
+.profileMeta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #2196f3;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+}
+
+.profileName {
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: #ffffff;
+}
+
+.profileId {
+  font-size: 0.8rem;
+  color: #777e90;
+}
+
+.logoutBtn {
+  background: transparent;
+  border: 2px solid #ef4444;
+  color: #ef4444;
+  padding: 0.5rem 1rem;
+  font-weight: bold;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Multi-Column Layout Grid execution */
+.dashboardGrid {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+@media (max-width: 768px) {
+  .dashboardGrid { grid-template-columns: 1fr; }
+}
+
+.sectionHeading {
+  margin: 0 0 1rem 0;
+  font-size: 1rem;
+  text-transform: uppercase;
+  color: #777e90;
+  letter-spacing: 1px;
+}
+
+.metricCard {
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  transition: all 0.3s ease;
+  color: #4caf50;
+}
+
+.highContrastTheme .metricCard {
+  background: #000000;
+  border: 2px solid #ffffff;
+}
+
+.standardTheme .metricCard {
+  background: #14161d;
+  border: 2px solid #23262f;
+}
+
+.cardLabel {
+  font-size: 0.8rem;
+  color: #9ca3af;
+}
+
+.cardValue {
+  font-size: 2rem;
+  font-weight: 900;
+  margin: 0.5rem 0;
+  color: #ffffff;
+}
+
+.unit { font-size: 0.9rem; color: #9ca3af; margin-left: 0.25rem; }
+.statusGood { color: #4caf50; font-weight: bold; font-size: 0.85rem; }
+.statusBad { color: #ffb300; font-weight: bold; font-size: 0.85rem; }
+
+/* Dynamic Graph Framework */
+.chartContainer {
+  border-radius: 12px;
+  padding: 2rem 1.5rem 1.5rem 1.5rem;
+  transition: all 0.3s ease;
+}
+
+.highContrastTheme .chartContainer {
+  background: #000000;
+  border: 2px solid #ffffff;
+}
+
+.standardTheme .chartContainer {
+  background: #14161d;
+  border: 2px solid #23262f;
+}
+
+.chartTrack {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  height: 200px;
+  border-left: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  padding: 0 1rem;
+  overflow: visible; /* Prevents container rendering clips */
+}
+
+.barWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%; /* Ensures the wrapper fills the chart height scale */
+  justify-content: flex-end; /* Pushes the bar to anchor to the baseline */
+  position: relative;
+}
+
+.bar {
+  width: 36px;
+  min-width: 30px; /* Guarantees the bar cannot shrink to 0px width */
+  background: #2196f3;
+  border-radius: 4px 4px 0 0;
+  transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  display: block; /* Guarantees block layout rendering behavior */
+}
+
+/* Add clear high-contrast outlines for accessibility mode */
+.highContrastTheme .bar {
+  border: 2px solid #ffffff;
+  background: #2196f3;
+}
+
+.barSpike { 
+  background: #ffb300 !important; 
+  box-shadow: 0 0 12px rgba(255,179,0,0.6); 
+}
+
+.highContrastTheme .barSpike {
+  background: #ffb300 !important;
+  border: 2px solid #ffffff;
+}
+
+.barValue { 
+  font-size: 0.8rem; 
+  font-weight: bold; 
+  margin-bottom: 0.5rem; 
+  color: #ffffff; 
+  z-index: 2;
+}
+
+.barDay { 
+  margin-top: 0.75rem; 
+  color: #9ca3af; 
+  font-weight: bold; 
+}
+
+.targetLine {
+  margin-top: 1.5rem;
+  padding: 0.75rem;
+  background: rgba(239, 68, 68, 0.05);
+  border: 1px dashed #ef4444;
+  border-radius: 6px;
+  color: #ef4444;
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+
+/* Action Center */
+.actionTray { display: flex; gap: 1rem; }
+.btnPrimary, .btnSecondary {
+  flex: 1; padding: 1.1rem; font-weight: bold; text-transform: uppercase; border-radius: 8px; cursor: pointer; min-height: 50px;
+}
+.btnPrimary { background: #2196f3; color: white; border: none; border-bottom: 4px solid #0d47a1; }
+.btnSecondary { background: transparent; color: white; border: 2px solid #23262f; }
+
+/* Interactive Overlays (Modal Window) */
+.modalOverlay {
+  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 999;
+}
+.modalBody { background: #14161d; border: 2px solid #23262f; width: 380px; padding: 2rem; border-radius: 12px; }
+.modalTitle { margin: 0 0 1.5rem 0; color: #2196f3; font-size: 1.5rem; }
+.formGroup { margin-bottom: 1.25rem; }
+.formGroup label { display: block; font-size: 0.8rem; text-transform: uppercase; color: #777e90; margin-bottom: 0.5rem; }
+.formInput { width: 100%; padding: 0.75rem; background: #0d0e12; border: 2px solid #23262f; border-radius: 6px; color: #fff; box-sizing: border-box; }
+.modalActions { display: flex; gap: 1rem; margin-top: 1.5rem; }
