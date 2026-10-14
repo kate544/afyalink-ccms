@@ -1,16 +1,34 @@
-# React + Vite
+# AfyaLink CCMS
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Chronic Care Management System for remote patient monitoring in Kenya.
 
-Currently, two official plugins are available:
+## Stack
+- React (Vite) frontend
+- Node.js / Express backend
+- MongoDB Atlas
+- Africa's Talking (SMS)
+- Safaricom M-Pesa + Paystack (payments)
+- Jitsi Meet (telehealth)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Setup
 
-## React Compiler
+### Backend
+cd backend
+npm install
+cp .env.example .env   # then fill in your values
+node server.js
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Frontend
+cd client
+npm install
+npm run dev
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Features
+- Patient vitals logging (BP, glucose, respiratory)
+- Real-time telemetry stream to doctor dashboard
+- Prescription and adherence tracking
+- Automated SMS reminders (cron)
+- Refill requests and approvals
+- Emergency SOS alerts
+- Telehealth scheduling
+- Payments (M-Pesa, Paystack)
