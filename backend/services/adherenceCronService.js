@@ -1,8 +1,7 @@
-// backend/services/adherenceCronService.js
 const cron = require('node-cron');
 const Prescription = require('../models/Prescription');
 const AdherenceLog = require('../models/AdherenceLog');
-const { sendSms } = require('../utils/smsService');
+const { sendSms } = require('../Utils/smsService');
 
 // How late a dose can be before it's written off as Missed.
 // Defaults to 60 minutes. Set MISSED_GRACE_MINUTES in backend/.env to shorten

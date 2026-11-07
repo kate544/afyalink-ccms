@@ -1,4 +1,3 @@
-// backend/controllers/carePlanController.js
 const CarePlan = require('../models/CarePlan');
 const User = require('../models/User');
 

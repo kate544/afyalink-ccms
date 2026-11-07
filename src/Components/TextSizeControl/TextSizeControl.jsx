@@ -1,5 +1,3 @@
-// src/Components/TextSizeControl/TextSizeControl.jsx
-//
 // Problem 3 (digital exclusion): much of the dashboard text is 0.72–0.85rem,
 // which is small for the elderly and visually impaired users this system
 // targets. This control scales the WHOLE interface by changing the root font
@@ -7,6 +5,7 @@
 // it remembers the choice between visits.
 
 import React, { useState, useEffect } from 'react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const STORAGE_KEY = 'afyalink-text-size';
 
@@ -34,6 +33,7 @@ export const applySavedTextSize = () => {
 };
 
 export default function TextSizeControl() {
+  const { t } = useLanguage();
   const [current, setCurrent] = useState(() => {
     try {
       return localStorage.getItem(STORAGE_KEY) || 'normal';
@@ -54,10 +54,10 @@ export default function TextSizeControl() {
   return (
     <div
       role="group"
-      aria-label="Text size"
+      aria-label={t('textsize.group')}
       style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}
     >
-      <span style={{ color: '#d0d5dd', fontSize: '0.75rem', marginRight: '0.15rem' }}>Text size</span>
+      <span style={{ color: '#d0d5dd', fontSize: '0.75rem', marginRight: '0.15rem' }}>{t('textsize.group')}</span>
       {TEXT_SIZES.map((size) => {
         const active = current === size.id;
         return (
@@ -66,8 +66,8 @@ export default function TextSizeControl() {
             type="button"
             onClick={() => setCurrent(size.id)}
             aria-pressed={active}
-            aria-label={`${size.name} text size`}
-            title={`${size.name} text size`}
+            aria-label={t(`textsize.${size.id}`)}
+            title={t(`textsize.${size.id}`)}
             style={{
               minWidth: '2.4rem',
               minHeight: '2.4rem',

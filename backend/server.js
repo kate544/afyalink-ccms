@@ -1,4 +1,3 @@
-// backend/server.js
 require('dotenv').config();
 
 const express = require('express');
@@ -17,6 +16,9 @@ const prescriptionRoutes = require('./routes/prescriptionRoutes');
 const adherenceRoutes = require('./routes/adherenceRoutes');
 // 🆕 Care plan routes: doctor writes a plan, the patient sees it.
 const carePlanRoutes = require('./routes/carePlanRoutes');
+// 🆕 Admin routes: user management
+const adminRoutes = require('./routes/adminRoutes');
+
 // 🆕 Background cron job: generates today's dose logs, sends SMS reminders,
 // and marks overdue doses Missed — every 15 minutes.
 const { startAdherenceCron } = require('./services/adherenceCronService');
@@ -32,7 +34,7 @@ startAdherenceCron();
 
 app.use(cors({
   origin: ['http://localhost:4000', 'http://localhost:5173', 'http://localhost:5174', 'http://localhost:3000'],
-  methods: ['GET', 'POST', 'OPTIONS'],
+  methods: ['GET', 'POST', 'OPTIONS', 'DELETE'], // Added DELETE for admin user removal
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
@@ -46,6 +48,7 @@ app.use('/api/alerts', alertRoutes);
 app.use('/api/prescriptions', prescriptionRoutes);
 app.use('/api/adherence', adherenceRoutes);
 app.use('/api/careplans', carePlanRoutes);
+app.use('/api/admin', adminRoutes); // 🆕 Admin route
 
 app.post('/api/mpesa/stk', getMpesaToken, triggerStkPush);
 app.post('/api/paystack/initialize', initializePaystack);

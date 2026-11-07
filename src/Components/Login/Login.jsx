@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import styles from './Login.module.css';
 import API from '../../utils/api';
+import { useLanguage } from '../../i18n/LanguageContext';
+import LanguageToggle from '../LanguageToggle/LanguageToggle';
+import TextSizeControl from '../TextSizeControl/TextSizeControl';
 
 export default function Login({ onLoginSuccess }) {
+  const { t, lang } = useLanguage();
+
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [role, setRole] = useState('patient');
 
@@ -61,18 +66,29 @@ export default function Login({ onLoginSuccess }) {
       if (onLoginSuccess) onLoginSuccess(response.data);
     } catch (err) {
       console.error('❌ Login error:', err.response?.data);
-      setError(err.response?.data?.message || `${mode === 'login' ? 'Login' : 'Registration'} failed`);
+      // Messages that come from the server stay as the server wrote them (English).
+      setError(
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          (mode === 'login' ? t('login.failedLogin') : t('login.failedRegister'))
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className={styles.authWrapper}>
+    <div className={styles.authWrapper} lang={lang}>
       <div className={styles.authCard}>
+        {/* Language and text-size controls sit at the top so users can adjust them BEFORE logging in. */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.8rem', justifyContent: 'space-between', marginBottom: '1.2rem' }}>
+          <LanguageToggle />
+          <TextSizeControl />
+        </div>
+
         <header className={styles.authHeader}>
           <h1 className={styles.brandTitle}>AFYALINK CCMS</h1>
-          <p className={styles.brandSubtitle}>Chronic Care Management System Gateway</p>
+          <p className={styles.brandSubtitle}>{t('login.subtitle')}</p>
         </header>
 
         <form onSubmit={handleSubmit} className={styles.formContainer}>
@@ -80,30 +96,44 @@ export default function Login({ onLoginSuccess }) {
           <div className={styles.roleSelectorRow}>
             <button
               type="button"
+              aria-pressed={role === 'patient'}
               className={`${styles.roleTab} ${role === 'patient' ? styles.activeTab : ''}`}
               onClick={() => { setRole('patient'); resetError(); }}
             >
-              Patient Portal
+              {t('login.tabPatient')}
             </button>
             <button
               type="button"
+              aria-pressed={role === 'doctor'}
               className={`${styles.roleTab} ${role === 'doctor' ? styles.activeTab : ''}`}
               onClick={() => { setRole('doctor'); resetError(); }}
             >
-              Medical Provider
+              {t('login.tabDoctor')}
+            </button>
+            {/* 🆕 Added Admin Tab */}
+            <button
+              type="button"
+              aria-pressed={role === 'admin'}
+              className={`${styles.roleTab} ${role === 'admin' ? styles.activeTab : ''}`}
+              onClick={() => { setRole('admin'); resetError(); }}
+            >
+              Admin
             </button>
           </div>
 
-          {error && <p className={styles.errorText}>❌ {error}</p>}
+          {/* role="alert" makes screen readers announce a failed login immediately */}
+          {error && <p className={styles.errorText} role="alert">❌ {error}</p>}
 
           {/* Registration-only fields */}
           {mode === 'register' && (
             <div className={styles.inputGroup}>
-              <label className={styles.inputLabel}>Full Name</label>
+              <label className={styles.inputLabel} htmlFor="login-name">{t('login.fullName')}</label>
               <input
+                id="login-name"
                 type="text"
+                autoComplete="name"
                 className={styles.inputControl}
-                placeholder="Enter your full name"
+                placeholder={t('login.fullNamePh')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -112,24 +142,28 @@ export default function Login({ onLoginSuccess }) {
           )}
 
           <div className={styles.inputGroup}>
-            <label className={styles.inputLabel}>Email Address</label>
+            <label className={styles.inputLabel} htmlFor="login-email">{t('login.email')}</label>
             <input
+              id="login-email"
               type="email"
+              autoComplete="email"
               className={styles.inputControl}
-              placeholder="Enter your email"
+              placeholder={t('login.emailPh')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
           </div>
 
-          {mode === 'register' && (
+          {mode === 'register' && role !== 'admin' && (
             <div className={styles.inputGroup}>
-              <label className={styles.inputLabel}>Phone Number</label>
+              <label className={styles.inputLabel} htmlFor="login-phone">{t('login.phone')}</label>
               <input
+                id="login-phone"
                 type="tel"
+                autoComplete="tel"
                 className={styles.inputControl}
-                placeholder="e.g., 254712345678"
+                placeholder={t('login.phonePh')}
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 required
@@ -138,11 +172,13 @@ export default function Login({ onLoginSuccess }) {
           )}
 
           <div className={styles.inputGroup}>
-            <label className={styles.inputLabel}>
-              {role === 'doctor' ? 'Provider Access Pin / Password' : 'Password'}
+            <label className={styles.inputLabel} htmlFor="login-password">
+              {role === 'doctor' ? t('login.passwordDoctor') : t('login.password')}
             </label>
             <input
+              id="login-password"
               type="password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               className={styles.inputControl}
               placeholder="••••••••"
               value={password}
@@ -153,11 +189,12 @@ export default function Login({ onLoginSuccess }) {
 
           {mode === 'register' && role === 'doctor' && (
             <div className={styles.inputGroup}>
-              <label className={styles.inputLabel}>Specialty</label>
+              <label className={styles.inputLabel} htmlFor="login-specialty">{t('login.specialty')}</label>
               <input
+                id="login-specialty"
                 type="text"
                 className={styles.inputControl}
-                placeholder="e.g., Primary Care, Endocrinology"
+                placeholder={t('login.specialtyPh')}
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
               />
@@ -166,16 +203,17 @@ export default function Login({ onLoginSuccess }) {
 
           {mode === 'register' && role === 'patient' && (
             <div className={styles.inputGroup}>
-              <label className={styles.inputLabel}>Assign a Doctor (optional)</label>
+              <label className={styles.inputLabel} htmlFor="login-doctor">{t('login.assign')}</label>
               <select
+                id="login-doctor"
                 className={styles.inputControl}
                 value={assignedDoctorId}
                 onChange={(e) => setAssignedDoctorId(e.target.value)}
               >
-                <option value="">-- No doctor assigned yet --</option>
+                <option value="">{t('login.noDoctor')}</option>
                 {doctors.map((doc) => (
                   <option key={doc._id} value={doc._id}>
-                    {doc.name} ({doc.specialty || 'Doctor'})
+                    {doc.name} ({doc.specialty || t('login.doctorFallback')})
                   </option>
                 ))}
               </select>
@@ -184,19 +222,22 @@ export default function Login({ onLoginSuccess }) {
 
           <button type="submit" className={styles.submitBtn} disabled={loading}>
             {loading
-              ? '⏳ Please wait...'
+              ? t('login.wait')
               : mode === 'login'
-              ? 'Secure Authorization Entry →'
-              : '📝 Create Account →'}
+              ? t('login.submitLogin')
+              : t('login.submitRegister')}
           </button>
 
-          <button
-            type="button"
-            className={styles.switchModeLink}
-            onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); resetError(); }}
-          >
-            {mode === 'login' ? "New here? Create an account" : 'Already have an account? Log in'}
-          </button>
+          {/* 🆕 Hide register toggle for admin since public admin registration is blocked */}
+          {role !== 'admin' && (
+            <button
+              type="button"
+              className={styles.switchModeLink}
+              onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); resetError(); }}
+            >
+              {mode === 'login' ? t('login.switchToRegister') : t('login.switchToLogin')}
+            </button>
+          )}
         </form>
       </div>
     </div>

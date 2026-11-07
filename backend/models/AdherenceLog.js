@@ -1,4 +1,3 @@
-// backend/models/AdherenceLog.js
 const mongoose = require('mongoose');
 
 const adherenceLogSchema = new mongoose.Schema(

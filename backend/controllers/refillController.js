@@ -1,4 +1,3 @@
-// backend/controllers/refillController.js
 const RefillRequest = require('../models/RefillRequest');
 
 // @desc    Patient submits a refill request

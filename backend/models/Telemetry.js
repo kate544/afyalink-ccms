@@ -1,4 +1,3 @@
-// backend/models/Telemetry.js
 const mongoose = require('mongoose');
 
 const telemetrySchema = new mongoose.Schema(

@@ -1,8 +1,14 @@
-// src/App.jsx
 import React, { useState, useEffect } from 'react';
 import Login from './Components/Login/Login';
 import PatientDashboard from './Components/PatientDashboard/PatientDashboard';
 import DoctorDashboard from './Components/DoctorDashboard/DoctorDashboard';
+import AdminDashboard from './Components/AdminDashboard/AdminDashboard'; // 🆕 Added Admin import
+import { applySavedTextSize } from './Components/TextSizeControl/TextSizeControl';
+import ToastHost from './Components/ToastHost/ToastHost';
+import { LanguageProvider } from './i18n/LanguageContext';
+
+// Apply the saved text size before the first paint (also covers the login screen).
+applySavedTextSize();
 
 // Reads the role out of the JWT payload. The backend signs { id, role } into
 // every token, so this is the authoritative answer to "what can this token
@@ -31,7 +37,7 @@ export default function App() {
     try {
       const parsed = JSON.parse(savedUser);
 
-      // 🔧 FIX: if the saved user says "patient" but the token says "doctor"
+      // FIX: if the saved user says "patient" but the token says "doctor"
       // (or vice versa), the two came from different logins. Showing a
       // dashboard here means every API call gets a 403 "Required role: ...".
       // Drop the mismatched session and make the user log in cleanly.
@@ -46,7 +52,7 @@ export default function App() {
     }
   });
 
-  // 🔧 FIX: localStorage is shared by every tab on this origin. If another
+  //  FIX: localStorage is shared by every tab on this origin. If another
   // tab logs in or out (e.g. the doctor dashboard open next to the patient
   // one), this tab's token silently changes under it. Reload so this tab
   // re-syncs to whoever is actually logged in, instead of keeping a stale UI.
@@ -64,7 +70,7 @@ export default function App() {
     const rawEmail = userSession.email || '';
     const derivedName = userSession.name || rawEmail.split('@')[0].replace(/[\._]/g, ' ');
 
-    // 🔧 FIX: prefer the role in the token over a defaulted 'patient'. If the
+    // FIX: prefer the role in the token over a defaulted 'patient'. If the
     // login screen ever passes along an object without a role, defaulting to
     // 'patient' would render the patient UI for a doctor's token.
     const token = userSession.token || localStorage.getItem('token');
@@ -89,25 +95,37 @@ export default function App() {
     setSession(null);
   };
 
-  if (!session) {
-    return <Login onLoginSuccess={handleLoginSuccess} />;
-  }
+  // The doctor/admin dashboards are English-only, so the language provider reports
+  // English whenever they are shown. The patient's saved choice is kept.
+  const forceEnglish = !!session && session.role !== 'patient';
 
   return (
-    <div>
-      {session.role === 'patient' ? (
-        <PatientDashboard
-          userEmail={session.email}
-          userName={session.name}
-          onSignOut={handleSignOut}
-        />
+    <LanguageProvider forceEnglish={forceEnglish}>
+      <ToastHost />
+      {!session ? (
+        <Login onLoginSuccess={handleLoginSuccess} />
       ) : (
-        <DoctorDashboard
-          userEmail={session.email}
-          userName={session.name}
-          onSignOut={handleSignOut}
-        />
+        <div>
+          {session.role === 'patient' ? (
+            <PatientDashboard
+              userEmail={session.email}
+              userName={session.name}
+              onSignOut={handleSignOut}
+            />
+          ) : session.role === 'doctor' ? (
+            <DoctorDashboard
+              userEmail={session.email}
+              userName={session.name}
+              onSignOut={handleSignOut}
+            />
+          ) : (
+            <AdminDashboard
+              userEmail={session.email}
+              onSignOut={handleSignOut}
+            />
+          )}
+        </div>
       )}
-    </div>
+    </LanguageProvider>
   );
 }

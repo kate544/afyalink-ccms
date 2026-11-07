@@ -1,3 +1,8 @@
+// Shared by PatientDashboard and DoctorDashboard so both charts agree on
+// which metric is plotted for a condition and what counts as abnormal.
+// Thresholds mirror the spike rules already used on the doctor dashboard
+// (systolic > 140, blood glucose > 10.0, SpO2 < 92).
+
 export const getMetricConfig = (condition = '') => {
   if (condition === 'Asthma' || condition === 'COPD') {
     return {
@@ -40,7 +45,9 @@ export const isAbnormal = (value, cfg) =>
 
 const hasValue = (v) => v !== null && v !== undefined && v !== '';
 
-export const buildSeries = (records, cfg, limit = 7) => {
+// Turns raw telemetry records (any order) into the last `limit` readings of
+// the configured metric, oldest -> newest, ready to render as bars/rows.
+export const buildSeries = (records, cfg, limit = 7, locale) => {
   const withValue = records.filter((r) => hasValue(r[cfg.key]));
 
   const sorted = [...withValue].sort(
@@ -54,9 +61,9 @@ export const buildSeries = (records, cfg, limit = 7) => {
       id: r._id,
       value,
       abnormal: isAbnormal(value, cfg),
-      label: d.toLocaleDateString([], { day: 'numeric', month: 'short' }),
-      time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      full: d.toLocaleString(),
+      label: d.toLocaleDateString(locale || [], { day: 'numeric', month: 'short' }),
+      time: d.toLocaleTimeString(locale || [], { hour: '2-digit', minute: '2-digit' }),
+      full: d.toLocaleString(locale || []),
       record: r,
     };
   });

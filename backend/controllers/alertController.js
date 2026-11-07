@@ -1,4 +1,3 @@
-// backend/controllers/alertController.js
 const Alert = require('../models/Alert');
 const { sendSms } = require('../utils/smsService');
 

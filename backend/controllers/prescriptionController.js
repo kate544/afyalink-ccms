@@ -1,4 +1,3 @@
-// backend/controllers/prescriptionController.js
 const Prescription = require('../models/Prescription');
 const User = require('../models/User');
 

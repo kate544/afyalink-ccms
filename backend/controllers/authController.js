@@ -1,12 +1,7 @@
-// backend/controllers/authController.js
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { sendSms } = require('../utils/smsService');
+const { sendSms } = require('../Utils/smsService');
 
-// 🔧 FIX: generateToken now also signs the user's role into the JWT payload.
-// Previously only { id } was signed, so any frontend code decoding the token
-// to check payload.role always got undefined — that's what was blocking
-// patient refill requests client-side with "logged in as unknown".
 const generateToken = (id, role) => {
   return jwt.sign({ id, role }, process.env.JWT_SECRET, {
     expiresIn: '30d',
@@ -31,6 +26,11 @@ const registerUser = async (req, res) => {
     }
 
     const finalRole = role || 'patient';
+
+    // 🔥 FIX: Prevent public admin registration
+    if (finalRole === 'admin') {
+      return res.status(403).json({ message: 'Admin accounts cannot be created via public registration.' });
+    }
 
     let assignedDoctor = null;
     if (finalRole === 'patient' && assignedDoctorId) {
@@ -58,7 +58,7 @@ const registerUser = async (req, res) => {
       role: user.role,
       phoneNumber: user.phoneNumber,
       assignedDoctor: user.assignedDoctor,
-      token: generateToken(user._id, user.role), // 🔧 role added
+      token: generateToken(user._id, user.role),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -81,7 +81,7 @@ const loginUser = async (req, res) => {
         role: user.role,
         phoneNumber: user.phoneNumber,
         assignedDoctor: user.assignedDoctor,
-        token: generateToken(user._id, user.role), // 🔧 role added
+        token: generateToken(user._id, user.role),
       });
     } else {
       res.status(401).json({ message: 'Invalid email or password' });
@@ -91,7 +91,8 @@ const loginUser = async (req, res) => {
   }
 };
 
-// 🔥 NEW: Login with case-insensitive email search and better error handling
+// @desc    Login with case-insensitive email search and better error handling
+// @route   POST /api/auth/login
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -105,9 +106,12 @@ const login = async (req, res) => {
       });
     }
 
-    // 🔥 FIX: Case-insensitive email search
+    // 🔥 FIX: Prevent Regex Injection
+    const escapeRegex = (string) => string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const safeEmail = escapeRegex(email);
+
     const user = await User.findOne({
-      email: { $regex: new RegExp(`^${email}$`, 'i') }
+      email: { $regex: new RegExp(`^${safeEmail}$`, 'i') }
     }).select('+password');
 
     console.log('👤 User found:', user ? user.email : 'No user found');
@@ -119,7 +123,6 @@ const login = async (req, res) => {
       });
     }
 
-    // Check if password matches
     const isMatch = await user.matchPassword(password);
     console.log('🔑 Password match:', isMatch);
 
@@ -130,7 +133,6 @@ const login = async (req, res) => {
       });
     }
 
-    // Send response with token
     res.json({
       success: true,
       _id: user._id,
@@ -163,7 +165,6 @@ const getDoctors = async (req, res) => {
 
 // @desc    Patient requests a one-time login code sent to their phone
 // @route   POST /api/auth/request-otp
-// @access  Public
 const requestOtp = async (req, res) => {
   const { phoneNumber } = req.body;
 
@@ -195,7 +196,6 @@ const requestOtp = async (req, res) => {
 
 // @desc    Patient verifies the OTP and receives a login token
 // @route   POST /api/auth/verify-otp
-// @access  Public
 const verifyOtp = async (req, res) => {
   const { phoneNumber, otp } = req.body;
 
@@ -229,7 +229,7 @@ const verifyOtp = async (req, res) => {
       role: user.role,
       phoneNumber: user.phoneNumber,
       assignedDoctor: user.assignedDoctor,
-      token: generateToken(user._id, user.role), // 🔧 role added
+      token: generateToken(user._id, user.role),
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

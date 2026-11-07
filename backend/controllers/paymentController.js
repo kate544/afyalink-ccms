@@ -1,4 +1,3 @@
-// backend/controllers/paymentController.js
 const Payment = require('../models/Payment');
 const User = require('../models/User');
 

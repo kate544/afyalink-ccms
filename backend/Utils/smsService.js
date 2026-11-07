@@ -1,4 +1,3 @@
-// backend/utils/smsService.js
 const AfricasTalking = require('africastalking');
 
 const africastalking = AfricasTalking({

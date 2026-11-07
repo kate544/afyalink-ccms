@@ -67,7 +67,7 @@
 
 .subtitle {
   margin: 0.25rem 0 0 0;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 — raised to clear WCAG AA (4.5:1) */
   font-size: 0.95rem;
 }
 
@@ -126,11 +126,11 @@
 
 .profileId {
   font-size: 0.85rem;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 */
 }
 
 .logoutBtn {
-  background: #ef4444;
+  background: #c62828; /* was #ef4444 — white text on it was only 3.76:1 */
   border: none;
   color: white;
   padding: 0.6rem 1.2rem;
@@ -141,18 +141,19 @@
 }
 
 .logoutBtn:hover {
-  background: #dc2626;
+  background: #b71c1c; /* was #dc2626 */
 }
 
 /* Operational Summary Tiles Strip Layout */
 .statsStrip {
   display: flex;
+  flex-wrap: wrap; /* lets the tiles wrap instead of squashing at large text sizes */
   gap: 1.5rem;
   margin-bottom: 2rem;
 }
 
 .statBox {
-  flex: 1;
+  flex: 1 1 9rem; /* was flex: 1 — a basis lets wrapping kick in */
   background: #181a22;
   border: 1px solid #23262f;
   padding: 1.25rem;
@@ -161,7 +162,7 @@
 
 .statLabel {
   font-size: 0.8rem;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 */
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -176,14 +177,14 @@
 .statUnit {
   font-size: 0.9rem;
   font-weight: normal;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 */
 }
 
 /* Live Operational Stream Layout Engine */
 .sectionHeading {
   font-size: 1rem;
   text-transform: uppercase;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 */
   letter-spacing: 1px;
   margin: 0 0 1.25rem 0;
 }
@@ -223,7 +224,7 @@
 
 .patientId {
   font-size: 0.8rem;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 */
 }
 
 .badgeNormal { color: #4caf50; font-weight: bold; font-size: 0.85rem; }
@@ -239,7 +240,7 @@
 
 .vitalLabel {
   font-size: 0.75rem;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 */
   text-transform: uppercase;
 }
 
@@ -251,7 +252,7 @@
 
 .unitText {
   font-size: 0.8rem;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 */
   margin-left: 0.2rem;
 }
 
@@ -264,7 +265,7 @@
 
 .timeTag {
   font-size: 0.8rem;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 */
 }
 
 .actionBtn {
@@ -279,7 +280,7 @@
 }
 
 .actionBtn:hover {
-  background: #2196f3;
+  background: #1565c0; /* was #2196f3 — white text on it was only 3.12:1 */
   color: #ffffff;
 }
 

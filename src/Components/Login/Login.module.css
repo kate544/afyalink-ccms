@@ -32,7 +32,7 @@
 .brandSubtitle {
   margin: 0.5rem 0 0 0;
   font-size: 0.9rem;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 — raised to clear WCAG AA (4.5:1) */
 }
 
 .formContainer {
@@ -54,16 +54,17 @@
   flex: 1;
   background: transparent;
   border: none;
-  color: #777e90;
-  padding: 0.75rem;
+  color: #9aa1b3; /* was #777e90 — only 4.45:1 on this background */
+  padding: 0.5rem; /* 🆕 reduced padding to fit 3 tabs cleanly */
   font-weight: bold;
+  font-size: 0.9rem; /* 🆕 slightly smaller text for 3 tabs */
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .activeTab {
-  background: #2196f3;
+  background: #1565c0; /* was #2196f3 — white text on it was only 3.12:1 */
   color: #ffffff;
 }
 
@@ -75,7 +76,7 @@
   display: block;
   font-size: 0.8rem;
   text-transform: uppercase;
-  color: #777e90;
+  color: #9aa1b3; /* was #777e90 */
   font-weight: bold;
   margin-bottom: 0.5rem;
   letter-spacing: 0.5px;
@@ -98,7 +99,7 @@
 }
 
 .submitBtn {
-  background: #2196f3;
+  background: #1565c0; /* was #2196f3 — white text on it was only 3.12:1 */
   color: white;
   border: none;
   border-bottom: 4px solid #0d47a1;
@@ -144,4 +145,3 @@
   text-align: center;
   text-decoration: underline;
 }
-

@@ -1,4 +1,3 @@
-// backend/controllers/adherenceController.js
 const AdherenceLog = require('../models/AdherenceLog');
 
 const startOfDay = (d = new Date()) => {

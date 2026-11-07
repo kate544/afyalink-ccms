@@ -1,7 +1,6 @@
-// backend/controllers/mpesaController.js
 const axios = require('axios');
 
-// 🔴 Replace these strings with keys from your Safaricom Portal Sandbox App
+// Replace these strings with keys from your Safaricom Portal Sandbox App
 const consumerKey = "h9ed1B76ddo70SLvPm3L1Ti2owdGf6G0PY7c0RDrWBEImUgm";
 const consumerSecret = "d2Ik6obq27YSFGFhtEpHXGRoC2ExmZ9NhI6EP80vzWmT8F0pcEe5K2PKptcAL0Qs";
 const shortCode = "174379"; // Standard Safaricom Sandbox Lipa Na M-Pesa shortcode

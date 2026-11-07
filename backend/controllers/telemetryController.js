@@ -1,4 +1,3 @@
-// backend/controllers/telemetryController.js
 const Telemetry = require('../models/Telemetry');
 const User = require('../models/User');
 
@@ -30,7 +29,6 @@ const createTelemetry = async (req, res) => {
     console.log('👤 User Role:', req.user?.role);
     console.log('📊 Data:', { metricType, systolic, diastolic, condition });
 
-    // Check if user is authenticated
     if (!req.user) {
       console.log('❌ No user found in request');
       return res.status(401).json({ 
@@ -39,19 +37,6 @@ const createTelemetry = async (req, res) => {
       });
     }
 
-    // 🔥 TEMPORARILY BYPASS ROLE CHECK FOR TESTING
-    // Comment this out after testing
-    /*
-    if (req.user.role !== 'patient') {
-      console.log('❌ Role mismatch! User is:', req.user.role);
-      return res.status(403).json({ 
-        success: false, 
-        error: `Only patients can log vitals. You are logged in as: ${req.user.role}` 
-      });
-    }
-    */
-
-    // Find a doctor to assign
     let doctorId = req.user.assignedDoctor;
     
     if (!doctorId) {
@@ -117,7 +102,8 @@ const getTelemetryForDoctor = async (req, res) => {
       });
     }
 
-    const records = await Telemetry.find()
+    // 🔥 FIX: Only return telemetry for patients assigned to THIS doctor
+    const records = await Telemetry.find({ doctor: req.user._id })
       .populate('patient', 'name email')
       .sort({ recordedAt: -1 });
 

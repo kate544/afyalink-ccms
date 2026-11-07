@@ -1,4 +1,3 @@
-// backend/models/RefillRequest.js
 const mongoose = require('mongoose');
 
 const refillRequestSchema = new mongoose.Schema(

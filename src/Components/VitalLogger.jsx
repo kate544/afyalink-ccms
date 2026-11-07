@@ -1,4 +1,3 @@
-// src/components/VitalLogger.jsx
 import React, { useState } from 'react';
 import API from '../utils/api';
 
