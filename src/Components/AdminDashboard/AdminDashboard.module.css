@@ -1,94 +1,351 @@
+/* ============================================================
+   Admin dashboard: theme variables (dark is the default)
+   ThemeToggle sets data-theme on <html>.
+   ============================================================ */
 .pageWrapper {
+  --page-tint: linear-gradient(rgba(13, 14, 18, 0.45), rgba(13, 14, 18, 0.5));
+  --glass: rgba(8, 10, 16, 0.7);
+  --panel: rgba(20, 22, 29, 0.82);
+  --panel-border: #23262f;
+  --panel-blur: blur(8px);
+  --panel-shadow: none;
+  --divider: #23262f;
+  --inner-bg: #0a0b0e;
+  --inner-border: #222533;
+  --row-hover: rgba(255, 255, 255, 0.04);
+  --field-bg: #0a0b0e;
+  --field-border: #333333;
+
+  --text-main: #ffffff;
+  --text-body: #d0d5dd;
+  --text-muted: #9aa1b3;
+  --text-subtle: #8f95a3;
+
+  --brand: #2196f3;
+  --accent-cyan: #00e5ff;
+  --ok: #4caf50;
+  --ok-bg: rgba(76, 175, 80, 0.12);
+  --pending: #ff9800;
+  --pending-bg: rgba(255, 152, 0, 0.12);
+  --danger-text: #ff5c5c;
+  --danger-bg: rgba(239, 68, 68, 0.1);
+
+  --badge-patient-bg: rgba(33, 150, 243, 0.2);
+  --badge-patient-text: #64b5f6;
+  --badge-doctor-bg: rgba(76, 175, 80, 0.2);
+  --badge-doctor-text: #81c784;
+  --badge-admin-bg: rgba(255, 23, 68, 0.2);
+  --badge-admin-text: #e57373;
+
+  color-scheme: dark;
+  color: var(--text-main);
+
   min-height: 100vh;
-  background: #0a0b0e;
-  padding: 2rem;
-  color: #fff;
+  font-family: system-ui, sans-serif;
+  box-sizing: border-box;
+  transition: background-color 0.3s ease;
+
+  background-color: #0d0e12;
+  background-image:
+    var(--page-tint),
+    url('/login.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
 }
 
+/* ---- Light palette ---- */
+:global([data-theme='light']) .pageWrapper {
+  --page-tint: linear-gradient(rgba(238, 242, 248, 0.82), rgba(238, 242, 248, 0.86));
+  --glass: rgba(255, 255, 255, 0.4);
+  --panel: rgba(255, 255, 255, 0.92);
+  --panel-border: #d5dae6;
+  --panel-shadow: 0 4px 14px rgba(15, 30, 70, 0.08);
+  --divider: #cdd3e0;
+  --inner-bg: #f3f6fb;
+  --inner-border: #dbe1ee;
+  --row-hover: rgba(15, 30, 70, 0.04);
+  --field-bg: #f1f4f9;
+  --field-border: #c5ccdc;
+
+  --text-main: #141824;
+  --text-body: #2c3446;
+  --text-muted: #4a5266;
+  --text-subtle: #5d657a;
+
+  --brand: #1565c0;
+  --accent-cyan: #006b7d;
+  --ok: #2e7d32;
+  --ok-bg: rgba(46, 125, 50, 0.12);
+  --pending: #b34700;
+  --pending-bg: rgba(179, 71, 0, 0.1);
+  --danger-text: #c62828;
+  --danger-bg: rgba(198, 40, 40, 0.08);
+
+  --badge-patient-bg: rgba(21, 101, 192, 0.12);
+  --badge-patient-text: #1565c0;
+  --badge-doctor-bg: rgba(46, 125, 50, 0.14);
+  --badge-doctor-text: #2e7d32;
+  --badge-admin-bg: rgba(198, 40, 40, 0.12);
+  --badge-admin-text: #c62828;
+
+  color-scheme: light;
+}
+
+/* ============================================================
+   Layout: fills the whole screen (matches the other dashboards)
+   ============================================================ */
 .dashboardContainer {
-  max-width: 1000px;
-  margin: 0 auto;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: clamp(1rem, 2.5vw, 2.25rem) max(clamp(1rem, 4vw, 4rem), calc((100% - 1700px) / 2));
+}
+
+.dashboardContainer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--glass);
+  backdrop-filter: blur(6px);
 }
 
 .headerBlock {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 2px solid #23262f;
-  padding-bottom: 1rem;
-  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border-bottom: 2px solid var(--divider);
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
 }
 
-.title { color: #2196f3; margin: 0; }
-.subtitle { color: #777e90; margin: 0.25rem 0 0 0; }
+.headerActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.title {
+  color: var(--brand);
+  margin: 0;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+
+.subtitle {
+  color: var(--text-muted);
+  margin: 0.25rem 0 0 0;
+}
 
 .logoutBtn {
-  background: #ff1744;
-  color: #fff;
-  border: none;
+  background: transparent;
+  border: 2px solid var(--danger-text);
+  color: var(--danger-text);
   padding: 0.5rem 1rem;
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
   font-weight: bold;
+  transition: background 0.2s ease;
+}
+
+.logoutBtn:hover {
+  background: var(--danger-bg);
 }
 
 .userRow {
-  background: #12131a;
-  padding: 1rem;
-  border-radius: 8px;
-  margin-bottom: 2rem;
-  border: 1px solid #1e202e;
+  background: var(--panel);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--panel-border);
+  padding: 1rem 1.25rem;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
 }
 
+.mutedText {
+  color: var(--text-muted);
+}
+
+.strongText {
+  color: var(--text-main);
+}
+
+.errorText {
+  color: var(--danger-text);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/* ============================================================
+   Stats strip
+   ============================================================ */
+.statsStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.statBox {
+  flex: 1 1 11rem;
+  background: var(--panel);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--panel-border);
+  padding: 1rem 1.25rem;
+  border-radius: 12px;
+}
+
+.statLabel {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.statValue {
+  color: var(--text-main);
+  font-size: 2rem;
+  font-weight: 900;
+  margin-top: 0.25rem;
+}
+
+.statUnit {
+  font-size: 0.95rem;
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   Tables
+   ============================================================ */
 .tableContainer {
-  background: #12131a;
+  background: var(--panel);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--panel-border);
   padding: 1.5rem;
-  border-radius: 8px;
-  border: 1px solid #1e202e;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
 }
 
 .sectionHeading {
-  color: #00e5ff;
-  margin-top: 0;
-  margin-bottom: 1.5rem;
+  color: var(--accent-cyan);
+  margin: 0 0 1.25rem 0;
+}
+
+.sectionHeader .sectionHeading {
+  margin: 0;
+}
+
+.filterLabel {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.filterSelect {
+  background: var(--field-bg);
+  color: var(--text-main);
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-family: inherit;
+}
+
+.tableScroll {
+  overflow-x: auto;
 }
 
 .userTable {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+  min-width: 640px;
 }
 
 .userTable th {
-  color: #777e90;
+  color: var(--text-muted);
   text-transform: uppercase;
   font-size: 0.8rem;
   padding: 0.8rem;
-  border-bottom: 1px solid #23262f;
+  border-bottom: 1px solid var(--divider);
 }
 
 .userTable td {
+  color: var(--text-body);
   padding: 1rem 0.8rem;
-  border-bottom: 1px solid #1a1c23;
+  border-bottom: 1px solid var(--inner-border);
+  vertical-align: middle;
 }
 
+.userTable tbody tr:hover {
+  background: var(--row-hover);
+}
+
+.cellSub {
+  color: var(--text-subtle);
+  font-size: 0.78rem;
+}
+
+.refCell {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  word-break: break-all;
+  max-width: 220px;
+}
+
+/* ============================================================
+   Badges
+   ============================================================ */
 .badge {
   padding: 0.2rem 0.6rem;
   border-radius: 4px;
   font-size: 0.75rem;
   font-weight: bold;
 }
-.badge.patient { background: rgba(33, 150, 243, 0.2); color: #64b5f6; }
-.badge.doctor { background: rgba(76, 175, 80, 0.2); color: #81c784; }
-.badge.admin { background: rgba(255, 23, 68, 0.2); color: #e57373; }
+.badge.patient { background: var(--badge-patient-bg); color: var(--badge-patient-text); }
+.badge.doctor { background: var(--badge-doctor-bg); color: var(--badge-doctor-text); }
+.badge.admin { background: var(--badge-admin-bg); color: var(--badge-admin-text); }
+
+.status {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.statusCompleted { background: var(--ok-bg); color: var(--ok); }
+.statusPending { background: var(--pending-bg); color: var(--pending); }
+.statusFailed { background: var(--danger-bg); color: var(--danger-text); }
 
 .deleteBtn {
   background: transparent;
-  color: #ff1744;
-  border: 1px solid #ff1744;
+  color: var(--danger-text);
+  border: 1px solid var(--danger-text);
   padding: 0.3rem 0.8rem;
   border-radius: 4px;
   cursor: pointer;
 }
-.deleteBtn:hover { background: #ff1744; color: #fff; }
+.deleteBtn:hover { background: var(--danger-text); color: #ffffff; }
 .deleteBtn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+@media (max-width: 600px) {
+  .tableContainer { padding: 1rem; }
+}

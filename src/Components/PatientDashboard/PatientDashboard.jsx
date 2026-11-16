@@ -6,6 +6,7 @@ import TextSizeControl from '../TextSizeControl/TextSizeControl';
 import { notify } from '../../utils/notify';
 import { useLanguage } from '../../i18n/LanguageContext';
 import LanguageToggle from '../LanguageToggle/LanguageToggle';
+import ThemeToggle from '../ThemeToggle/ThemeToggle';
 
 //Predefined Chronic Conditions
 const CHRONIC_CONDITIONS = [
@@ -21,12 +22,59 @@ const CHRONIC_CONDITIONS = [
   'Other'
 ];
 
+const CONSULTATION_FEE = 1500; // KES
+
+// Turns 0797369845, +254 797 369845, 254797369845 or 797369845 into 254797369845.
+// Safaricom rejects any other format. Returns null if the number is invalid.
+const normalizeKenyanPhone = (raw) => {
+  let digits = String(raw || '').replace(/\D/g, ''); // strip +, spaces, dashes
+  if (digits.startsWith('254')) {
+    // already international
+  } else if (digits.startsWith('0')) {
+    digits = '254' + digits.slice(1);
+  } else if (/^[71]\d{8}$/.test(digits)) {
+    digits = '254' + digits;
+  }
+  return /^254[71]\d{8}$/.test(digits) ? digits : null;
+};
+
+// Joins class names, skipping empty values
+const cx = (...classes) => classes.filter(Boolean).join(' ');
+
+// Shared inline-style helpers. They use CSS variables so they follow the light/dark theme.
+const overlayStyle = {
+  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+  background: 'var(--overlay)',
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+  zIndex: 1000,
+};
+
+const modalCardStyle = (borderColor, width, extra = {}) => ({
+  background: 'var(--modal-bg)',
+  border: `1px solid ${borderColor}`,
+  color: 'var(--text-main)',
+  padding: '1.5rem',
+  borderRadius: '8px',
+  width,
+  maxWidth: '90%',
+  ...extra,
+});
+
+const fieldLabelStyle = { display: 'block', color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: '0.4rem' };
+
+const fieldStyle = {
+  width: '100%',
+  background: 'var(--field-bg)',
+  border: '1px solid var(--field-border)',
+  color: 'var(--text-main)',
+  padding: '0.6rem',
+  borderRadius: '4px',
+};
+
 export default function PatientDashboard({ userEmail, userName, onSignOut }) {
   const { t, lang } = useLanguage();
   const locale = lang === 'sw' ? 'sw-KE' : undefined;
 
-  // Display-only labels. The stored values (condition names, meal context) stay
-  // English so the doctor dashboard and the database logic keep working.
   const conditionLabel = (c) => {
     if (!c) return '';
     const label = t(`condition.${c}`);
@@ -38,6 +86,13 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     return label.startsWith('meal.') ? m : label;
   };
 
+  // Uses the translation if it exists, otherwise a built-in English message
+  // (stops raw keys like "receipts.empty" showing up on screen)
+  const tt = (key, fallback, vars) => {
+    const value = t(key, vars);
+    return !value || value === key ? fallback : value;
+  };
+
   const [isHighContrast, setIsHighContrast] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
@@ -46,20 +101,11 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
 
   const [mpesaPhone, setMpesaPhone] = useState('');
   const [selectedSlot, setSelectedSlot] = useState('');
-
-  // 🎥 Active Telehealth Room State
   const [activeCallRoom, setActiveCallRoom] = useState(null);
 
-  // Clinical Profiles States
-  // 🔧 Problem 1: no longer pre-filled with a made-up condition. The active
-  // condition is taken from the patient's most recent real reading once the
-  // history loads (see fetchHistory). tempCondition is only the dropdown
-  // selection inside the "log vitals" modal.
   const [chronicCondition, setChronicCondition] = useState('');
   const [tempCondition, setTempCondition] = useState(CHRONIC_CONDITIONS[0]);
 
-  // 🔧 Problem 1: "Current Vitals Baseline" is now the patient's latest REAL
-  // reading, not hardcoded numbers (125/82, 450/98, 5.6). Empty until loaded.
   const [systolicBaseline, setSystolicBaseline] = useState('');
   const [diastolicBaseline, setDiastolicBaseline] = useState('');
   const [peakFlowBaseline, setPeakFlowBaseline] = useState('');
@@ -67,7 +113,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
   const [bloodGlucoseBaseline, setBloodGlucoseBaseline] = useState('');
   const [mealContextBaseline, setMealContextBaseline] = useState('');
 
-  // Modal form input states (Dynamic Condition Inputs)
   const [systolic, setSystolic] = useState('');
   const [diastolic, setDiastolic] = useState('');
   const [peakFlow, setPeakFlow] = useState('');
@@ -77,64 +122,57 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
   const [medicationTakenToday, setMedicationTakenToday] = useState(true);
   const [symptomNotes, setSymptomNotes] = useState('');
 
-  // 🔧 Problem 1: the Historical Evaluation Timeline used to be a hardcoded
-  // demo array (note the duplicate "Mon") that reset on every refresh. It now
-  // renders the patient's real readings from GET /telemetry/mine.
-  const [telemetryHistory, setTelemetryHistory] = useState([]); // newest first
+  const [telemetryHistory, setTelemetryHistory] = useState([]);
   const [historyLoaded, setHistoryLoaded] = useState(false);
 
-  // 🔧 Care plan: the "Physician Instructions & Care Plan" box used to be
-  // hardcoded text, so nothing the doctor wrote ever reached the patient.
-  // It now shows the plan the doctor saved via POST /api/careplans.
   const [carePlan, setCarePlan] = useState(null);
   const [carePlanLoaded, setCarePlanLoaded] = useState(false);
 
-  // 🆕 Active Prescriptions — now fetched from the real Prescription
-  // collection via GET /prescriptions/mine instead of being hardcoded React
-  // state. Starts empty until the first fetch resolves.
   const [prescriptions, setPrescriptions] = useState([]);
-
-  // 🆕 Daily Medication Checklist — now fetched from the real AdherenceLog
-  // collection via GET /adherence/mine (today's scheduled doses, generated
-  // by the backend cron job) instead of being hardcoded and resetting on
-  // every page refresh.
   const [adherenceLogs, setAdherenceLogs] = useState([]);
 
-  // 💳 Dynamic Payment History Audit Trail
-  const [paymentHistory, setPaymentHistory] = useState([
-    { id: 'PAY-8821', date: '2026-08-10 (Mon) @ 09:15 AM', method: 'Safaricom M-Pesa', amount: 'KES 1,500', status: 'Completed', ref: 'RKT992810A' },
-    { id: 'PAY-7719', date: '2026-07-25 (Sat) @ 04:30 PM', method: 'Paystack Card', amount: 'KES 1,500', status: 'Completed', ref: 'pstk_88102941' },
-  ]);
+  // 💳 Payments live in MongoDB (GET /payments/mine)
+  const [payments, setPayments] = useState([]);
+  const [paying, setPaying] = useState(false);
 
-  // Track refill status per-prescription: undefined | 'Pending' | 'Approved' | 'Declined'
+  const fetchPayments = async () => {
+    try {
+      const res = await API.get('/payments/mine');
+      setPayments(res.data);
+    } catch (err) {
+      console.error('Payments fetch error:', err.response?.status, err.response?.data || err.message);
+    }
+  };
+
+  useEffect(() => {
+    fetchPayments();
+    const interval = setInterval(fetchPayments, 15000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Saves a finished payment to MongoDB (POST /api/payments).
+  // A 409 means this reference was already saved, which is fine.
+  const recordPayment = async (method, reference) => {
+    try {
+      await API.post('/payments', {
+        amount: CONSULTATION_FEE,
+        method, // must be 'M-Pesa' or 'Paystack' to match the Payment model
+        reference,
+        description: 'Consultation Fee',
+      });
+    } catch (err) {
+      if (err.response?.status !== 409) {
+        console.error('Could not save payment:', err.response?.status, err.response?.data || err.message);
+        notify('⚠️ Payment went through but the receipt could not be saved. Please contact support with your reference.');
+        return false;
+      }
+    }
+    await fetchPayments();
+    return true;
+  };
+
   const [refillStatusMap, setRefillStatusMap] = useState({});
 
-  // 🕒 Helper function to format current Day, Date & Time in real-time
-  const getFormattedTimestamp = () => {
-    const now = new Date();
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const dayName = days[now.getDay()];
-    const isoDate = now.toISOString().split('T')[0];
-    const formattedTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-
-    return `${isoDate} (${dayName}) @ ${formattedTime}`;
-  };
-
-  // 📝 Helper function to log new transaction entry to paymentHistory
-  const recordTransaction = (method, reference, amount = 'KES 1,500') => {
-    const newReceipt = {
-      id: `PAY-${Math.floor(1000 + Math.random() * 9000)}`,
-      date: getFormattedTimestamp(),
-      method: method,
-      amount: amount,
-      status: 'Completed',
-      ref: reference
-    };
-
-    setPaymentHistory(prevHistory => [newReceipt, ...prevHistory]);
-  };
-
-  // Helper to extract initials for avatar
   const getInitials = (name, email) => {
     if (name && name.trim().length > 0) {
       const parts = name.split(' ');
@@ -147,145 +185,85 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
   const userInitials = getInitials(userName, userEmail);
   const displayName = userName || userEmail || 'Patient Account';
 
-  // FIX: this used to be pure UI theater — window.confirm() then alert(),
-  // with no network call at all. Nothing was ever sent to the backend, which
-  // is why it never showed up on the doctor's dashboard no matter how many
-  // times it was clicked. It now actually calls POST /api/alerts/sos.
   const handleEmergencyAlert = async () => {
-    const confirmAlert = window.confirm(t('sos.confirm'));
-    if (!confirmAlert) return;
-
+    if (!window.confirm(t('sos.confirm'))) return;
     try {
       await API.post('/alerts/sos');
       notify(t('sos.sent'));
     } catch (err) {
-      console.error('SOS dispatch error:', err);
-      const serverMsg = err.response?.data?.error;
-      notify(serverMsg ? `❌ ${serverMsg}` : t('sos.failed'));
+      notify(err.response?.data?.error ? `❌ ${err.response.data.error}` : t('sos.failed'));
     }
   };
 
-  // 🆕 Prescription Refill Request Handler — now uses the authenticated API
-  // client (so the JWT goes along automatically) and sends the real
-  // Prescription _id along with the medication/dosage, instead of the old
-  // unauthenticated fetch() hitting a legacy endpoint shape.
   const handleRefillRequest = async (prescriptionId, medName, dosage) => {
     try {
-      await API.post('/refills', {
-        prescription: prescriptionId,
-        medication: medName,
-        dosage: dosage,
-        quantity: 1,
-      });
-
+      await API.post('/refills', { prescription: prescriptionId, medication: medName, dosage: dosage, quantity: 1 });
       setRefillStatusMap(prev => ({ ...prev, [prescriptionId]: 'Pending' }));
-
       notify(t('refill.sent', { med: medName }));
     } catch (err) {
-      console.error('Refill request error:', err);
-      const serverMsg = err.response?.data?.error;
-      notify(serverMsg ? `❌ ${serverMsg}` : t('refill.failed'));
+      notify(err.response?.data?.error ? `❌ ${err.response.data.error}` : t('refill.failed'));
     }
   };
 
-  // 🆕 Fetch the patient's real prescriptions on mount and periodically,
-  // so a prescription a doctor writes shows up here without a manual reload.
   useEffect(() => {
     const fetchPrescriptions = async () => {
       try {
         const res = await API.get('/prescriptions/mine');
-        setPrescriptions(
-          res.data.map((rx) => ({
-            id: rx._id,
-            name: rx.name,
-            dosage: rx.dosage,
-            freq: rx.frequency,
-            status: 'Active',
-          }))
-        );
-      } catch (err) {
-        console.error('Prescription fetch error:', err);
-      }
+        setPrescriptions(res.data.map(rx => ({ id: rx._id, name: rx.name, dosage: rx.dosage, freq: rx.frequency, status: 'Active' })));
+      } catch (err) {}
     };
-
     fetchPrescriptions();
     const interval = setInterval(fetchPrescriptions, 10000);
     return () => clearInterval(interval);
   }, []);
 
-  // 🆕 Fetch today's adherence (dose checklist) log on mount and
-  // periodically. This is what used to be hardcoded `dailyMedications`.
   useEffect(() => {
     const fetchAdherence = async () => {
       try {
         const res = await API.get('/adherence/mine');
         setAdherenceLogs(res.data);
-      } catch (err) {
-        console.error('Adherence fetch error:', err);
-      }
+      } catch (err) {}
     };
-
     fetchAdherence();
     const interval = setInterval(fetchAdherence, 5000);
     return () => clearInterval(interval);
   }, []);
 
-  // 🆕 Patient marks a scheduled dose as taken — persists to AdherenceLog
-  // instead of flipping a local checkbox that resets on refresh.
   const toggleMedication = async (logId) => {
-    // Optimistic update so the checkbox responds immediately
-    setAdherenceLogs(prev =>
-      prev.map(log => (log._id === logId ? { ...log, status: 'Taken', takenAt: new Date().toISOString() } : log))
-    );
-
+    setAdherenceLogs(prev => prev.map(log => (log._id === logId ? { ...log, status: 'Taken', takenAt: new Date().toISOString() } : log)));
     try {
       await API.post(`/adherence/${logId}/taken`);
     } catch (err) {
-      console.error('Mark-taken error:', err);
       notify(t('doses.failed'));
-      // Roll back the optimistic update on failure
-      setAdherenceLogs(prev =>
-        prev.map(log => (log._id === logId ? { ...log, status: 'Pending', takenAt: null } : log))
-      );
+      setAdherenceLogs(prev => prev.map(log => (log._id === logId ? { ...log, status: 'Pending', takenAt: null } : log)));
     }
   };
 
-  // Poll the backend for the status of THIS patient's refill requests
   useEffect(() => {
     const pollMyRefills = async () => {
       try {
         const res = await API.get('/refills/mine');
-        const data = res.data;
-        setRefillStatusMap((prev) => {
+        setRefillStatusMap(prev => {
           const updated = { ...prev };
-          prescriptions.forEach((rx) => {
-            const latest = data.find((r) => r.medication.toLowerCase() === rx.name.toLowerCase());
+          prescriptions.forEach(rx => {
+            const latest = res.data.find(r => r.medication.toLowerCase() === rx.name.toLowerCase());
             if (latest) updated[rx.id] = latest.status;
           });
           return updated;
         });
-      } catch (err) {
-        console.error('Refill status fetch error:', err);
-      }
+      } catch (err) {}
     };
-
     pollMyRefills();
     const interval = setInterval(pollMyRefills, 3000);
     return () => clearInterval(interval);
   }, [prescriptions]);
 
-  // 🆕 Loads this patient's real reading history and derives from it:
-  //   - the chart series,
-  //   - each "Current Vitals Baseline" card (latest reading carrying that metric),
-  //   - the active chronic condition (condition on the newest reading).
   const fetchHistory = async () => {
     try {
       const res = await API.get('/telemetry/mine');
-      const records = res.data; // already sorted newest-first by the backend
-      setTelemetryHistory(records);
+      setTelemetryHistory(res.data);
 
-      const latestWith = (key) =>
-        records.find((r) => r[key] !== null && r[key] !== undefined && r[key] !== '');
+      const latestWith = (key) => res.data.find(r => r[key] !== null && r[key] !== undefined && r[key] !== '');
 
       const sys = latestWith('systolic');
       const dia = latestWith('diastolic');
@@ -301,35 +279,28 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
       setBloodGlucoseBaseline(bg ? String(bg.bloodGlucose) : '');
       setMealContextBaseline(mc ? mc.mealContext : '');
 
-      const withCondition = records.find((r) => r.condition);
+      const withCondition = res.data.find(r => r.condition);
       if (withCondition) setChronicCondition(withCondition.condition);
-    } catch (err) {
-      console.error('History fetch error:', err);
-    } finally {
+    } catch (err) {} finally {
       setHistoryLoaded(true);
     }
   };
 
-  // Load on mount, then refresh every 30s (also refreshed right after each save).
   useEffect(() => {
     fetchHistory();
     const interval = setInterval(fetchHistory, 30000);
     return () => clearInterval(interval);
   }, []);
 
-  // Loads the care plan the doctor wrote for this patient (null if none yet).
   useEffect(() => {
     const fetchCarePlan = async () => {
       try {
         const res = await API.get('/careplans/mine');
         setCarePlan(res.data || null);
-      } catch (err) {
-        console.error('Care plan fetch error:', err);
-      } finally {
+      } catch (err) {} finally {
         setCarePlanLoaded(true);
       }
     };
-
     fetchCarePlan();
     const interval = setInterval(fetchCarePlan, 15000);
     return () => clearInterval(interval);
@@ -337,83 +308,39 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
 
   const handleOpenSettings = () => {
     setTempCondition(CHRONIC_CONDITIONS.includes(chronicCondition) ? chronicCondition : CHRONIC_CONDITIONS[0]);
-    setSystolic('');
-    setDiastolic('');
-    setPeakFlow('');
-    setSpO2('');
-    setBloodGlucose('');
-    setMealContext('Fasting');
-    setMedicationTakenToday(true);
-    setSymptomNotes('');
+    setSystolic(''); setDiastolic(''); setPeakFlow(''); setSpO2(''); setBloodGlucose(''); setMealContext('Fasting'); setMedicationTakenToday(true); setSymptomNotes('');
     setShowModal(true);
   };
 
-  // handleSaveProfile posts the reading to the real /telemetry route through
-  // the authenticated API client. The backend derives `patient` from the JWT.
-  //
-  // 🔧 Problem 1 fixes:
-  //  - Blank fields used to silently fall back to the previous baseline, so a
-  //    save could log an invented or duplicate reading. Real values are now
-  //    required for the selected condition.
-  //  - Chart/baseline are no longer faked locally; after a successful save we
-  //    re-fetch the real history so the UI shows exactly what the database holds.
-  //  - The active condition only changes once the save actually succeeded.
   const handleSaveProfile = async (e) => {
     e.preventDefault();
+    const isResp = tempCondition === 'Asthma' || tempCondition === 'COPD';
+    const isDiab = tempCondition.includes('Diabetes');
 
-    const isRespiratoryCondition = tempCondition === 'Asthma' || tempCondition === 'COPD';
-    const isDiabetesCondition = tempCondition.includes('Diabetes');
-
-    if (isRespiratoryCondition) {
-      if (!peakFlow || !spO2) {
-        notify(t('vitals.errPeak'));
-        return;
-      }
-    } else if (isDiabetesCondition) {
-      if (!bloodGlucose) {
-        notify(t('vitals.errGlucose'));
-        return;
-      }
-    } else if (!systolic || !diastolic) {
-      notify(t('vitals.errBP'));
-      return;
-    }
+    if (isResp && (!peakFlow || !spO2)) return notify(t('vitals.errPeak'));
+    if (isDiab && !bloodGlucose) return notify(t('vitals.errGlucose'));
+    if (!isResp && !isDiab && (!systolic || !diastolic)) return notify(t('vitals.errBP'));
 
     let summaryMsg = t('vitals.summary', { condition: conditionLabel(tempCondition) });
-    if (isRespiratoryCondition) {
-      summaryMsg += t('vitals.sumResp', { pf: peakFlow, sp: spO2 });
-    } else if (isDiabetesCondition) {
-      summaryMsg += t('vitals.sumDiab', { bg: bloodGlucose, meal: mealLabel(mealContext) });
-    } else {
-      summaryMsg += t('vitals.sumBP', { sys: systolic, dia: diastolic });
-    }
+    if (isResp) summaryMsg += t('vitals.sumResp', { pf: peakFlow, sp: spO2 });
+    else if (isDiab) summaryMsg += t('vitals.sumDiab', { bg: bloodGlucose, meal: mealLabel(mealContext) });
+    else summaryMsg += t('vitals.sumBP', { sys: systolic, dia: diastolic });
 
-    if (symptomNotes) {
-      summaryMsg += t('vitals.sumNotes', { notes: symptomNotes });
-    }
-    summaryMsg += t('vitals.sumAdherence', {
-      status: medicationTakenToday ? t('vitals.taken') : t('vitals.missed'),
-    });
+    if (symptomNotes) summaryMsg += t('vitals.sumNotes', { notes: symptomNotes });
+    summaryMsg += t('vitals.sumAdherence', { status: medicationTakenToday ? t('vitals.taken') : t('vitals.missed') });
 
     const telemetryPayload = {
-      metricType: isRespiratoryCondition ? 'respiratory' : isDiabetesCondition ? 'blood_glucose' : 'blood_pressure',
+      metricType: isResp ? 'respiratory' : isDiab ? 'blood_glucose' : 'blood_pressure',
       condition: tempCondition,
       symptomNotes,
       medicationTaken: medicationTakenToday,
       hasSos: false,
-      unit: isRespiratoryCondition ? 'L/min' : isDiabetesCondition ? 'mmol/L' : 'mmHg',
+      unit: isResp ? 'L/min' : isDiab ? 'mmol/L' : 'mmHg',
     };
 
-    if (isRespiratoryCondition) {
-      telemetryPayload.peakFlow = Number(peakFlow);
-      telemetryPayload.spO2 = Number(spO2);
-    } else if (isDiabetesCondition) {
-      telemetryPayload.bloodGlucose = Number(bloodGlucose);
-      telemetryPayload.mealContext = mealContext;
-    } else {
-      telemetryPayload.systolic = Number(systolic);
-      telemetryPayload.diastolic = Number(diastolic);
-    }
+    if (isResp) { telemetryPayload.peakFlow = Number(peakFlow); telemetryPayload.spO2 = Number(spO2); }
+    else if (isDiab) { telemetryPayload.bloodGlucose = Number(bloodGlucose); telemetryPayload.mealContext = mealContext; }
+    else { telemetryPayload.systolic = Number(systolic); telemetryPayload.diastolic = Number(diastolic); }
 
     try {
       await API.post('/telemetry', telemetryPayload);
@@ -422,111 +349,122 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
       notify(summaryMsg);
       setShowModal(false);
     } catch (err) {
-      console.error('Telemetry sync error:', err);
-      const serverMsg = err.response?.data?.error;
-      notify(serverMsg ? `❌ ${serverMsg}` : t('vitals.saveFailed'));
-      // Deliberately leave the modal open on failure so the patient's entry isn't lost.
+      notify(err.response?.data?.error ? `❌ ${err.response.data.error}` : t('vitals.saveFailed'));
     }
   };
 
-  // 📅 Book Appointment Handler connected to Telehealth Bridge
   const handleBookAppointment = (e) => {
     e.preventDefault();
     if (!selectedSlot) return;
-
-    const formattedName = displayName.replace(/\s+/g, '');
-    const room = `AfyaLink-Consultation-${formattedName}`;
-
     setShowScheduleModal(false);
-    setActiveCallRoom(room);
+    setActiveCallRoom(`AfyaLink-Consultation-${displayName.replace(/\s+/g, '')}`);
   };
 
-  // Safaricom Daraja STK Push Handler Pipeline
+  // 💳 M-Pesa: send the prompt, then save the payment in MongoDB once Safaricom accepts it.
   const handleMpesaPayment = async () => {
     if (!mpesaPhone) return notify(t('pay.needPhone'));
+
+    // Safaricom only accepts 2547XXXXXXXX (no "+", no spaces)
+    const phone = normalizeKenyanPhone(mpesaPhone);
+    if (!phone) {
+      return notify('❌ Enter a valid Safaricom number, e.g. 0712 345 678 or +254 712 345 678');
+    }
+
+    if (paying) return;
+    setPaying(true);
+
     try {
       const response = await fetch('http://localhost:5000/api/mpesa/stk', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: mpesaPhone })
+        body: JSON.stringify({ phone }),
       });
-      const data = await response.json();
-      if (response.ok) {
-        const mpesaRef = data.CheckoutRequestID || `STK${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-        recordTransaction('Safaricom M-Pesa', mpesaRef);
+      const data = await response.json().catch(() => ({}));
 
+      if (response.ok) {
+        const reference = data.CheckoutRequestID || `STK${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+        await recordPayment('M-Pesa', reference);
         notify(t('pay.stkSent'));
         setShowPaymentModal(false);
       } else {
         notify(t('pay.gatewayError', { error: data.error || t('pay.checkLogs') }));
       }
     } catch (err) {
-      console.error(err);
       notify(t('pay.networkError'));
+    } finally {
+      setPaying(false);
     }
   };
 
-  // Paystack Popup Handler Pipeline
+  // 💳 Paystack: open the card popup, then save the payment in MongoDB when it succeeds.
   const handlePaystackPayment = async () => {
+    if (paying) return;
+    setPaying(true);
+
     try {
       const res = await fetch('http://localhost:5000/api/paystack/initialize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: userEmail || 'patient@example.com', amount: 1500 })
+        body: JSON.stringify({ email: userEmail || 'patient@example.com', amount: CONSULTATION_FEE }),
       });
       const data = await res.json();
 
       if (!res.ok || !data.status || !data.data || !data.data.access_code) {
-        notify(t('pay.paystackFail', { reason: data.message ? t('pay.reason', { message: data.message }) : '' }));
-        return;
+        setPaying(false);
+        return notify(t('pay.paystackFail', { reason: data.message ? t('pay.reason', { message: data.message }) : '' }));
       }
 
       if (!window.PaystackPop) {
         const script = document.createElement('script');
         script.src = 'https://js.paystack.co/v2/inline.js';
         script.onload = () => triggerPopup(data.data.access_code);
+        script.onerror = () => { setPaying(false); notify(t('pay.paystackConnect')); };
         document.body.appendChild(script);
       } else {
         triggerPopup(data.data.access_code);
       }
     } catch (err) {
-      console.error('Paystack Error:', err);
+      setPaying(false);
       notify(t('pay.paystackConnect'));
     }
   };
 
-  // Paystack Popup Callback Handling
   const triggerPopup = (accessCode) => {
-    const popup = new window.PaystackPop();
-    popup.checkout({
-      accessCode: accessCode,
-      onSuccess: (transaction) => {
-        recordTransaction('Paystack Card', transaction.reference);
-
-        notify(t('pay.success', { ref: transaction.reference }));
-        setShowPaymentModal(false);
+    new window.PaystackPop().checkout({
+      accessCode,
+      onSuccess: async (transaction) => {
+        try {
+          await recordPayment('Paystack', transaction.reference);
+          notify(t('pay.success', { ref: transaction.reference }));
+          setShowPaymentModal(false);
+        } finally {
+          setPaying(false);
+        }
       },
-      onCancel: () => notify(t('pay.cancelled'))
+      onCancel: () => {
+        setPaying(false);
+        notify(t('pay.cancelled'));
+      },
     });
   };
 
   const isRespiratoryActive = chronicCondition === 'Asthma' || chronicCondition === 'COPD';
   const isDiabetesActive = chronicCondition.includes('Diabetes');
 
-  // Derived display values (guarded so an empty baseline never reads as "0").
   const hasVal = (v) => v !== '' && v !== null && v !== undefined;
+
   const systolicHigh = hasVal(systolicBaseline) && Number(systolicBaseline) > 140;
   const spO2Low = hasVal(spO2Baseline) && Number(spO2Baseline) < 92;
   const glucoseHigh = hasVal(bloodGlucoseBaseline) && Number(bloodGlucoseBaseline) > 10;
-  const noReading = <span style={{ color: '#9aa1b3', fontSize: '0.85rem' }}>● {t('baseline.noReading')}</span>;
 
-  // Chart: the metric plotted depends on the patient's condition.
+  const noReading = <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>● {t('baseline.noReading')}</span>;
+
   const metricCfg = getMetricConfig(chronicCondition);
   const metricLabel = t(`metric.${metricCfg.key}`);
   const chartSeries = buildSeries(telemetryHistory, metricCfg, 7, locale);
 
   return (
-    <div lang={lang} className={`${styles.pageWrapper} ${isHighContrast ? styles.highContrastTheme : styles.standardTheme}`}>
+    <div lang={lang} className={`${styles.pageWrapper} ${isHighContrast ? styles.highContrastTheme : ''}`}>
       <div className={styles.dashboardContainer}>
 
         {/* Header Block Layer */}
@@ -536,24 +474,18 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
             <p className={styles.subtitle}>{t('header.subtitle')}</p>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <LanguageToggle />
-            <TextSizeControl />
+            <ThemeToggle />
+            <div className={styles.controlsGroup}>
+              <LanguageToggle />
+              <TextSizeControl />
+            </div>
             <button className={styles.contrastBadge} onClick={() => setIsHighContrast(!isHighContrast)}>
               {isHighContrast ? t('header.contrastOn') : t('header.contrastOff')}
             </button>
             <button
               onClick={handleEmergencyAlert}
               aria-label={t('sos.aria')}
-              style={{
-                background: '#c62828',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '6px',
-                padding: '0.4rem 0.8rem',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                boxShadow: '0 0 10px rgba(255, 23, 68, 0.4)'
-              }}
+              className={cx(styles.btn, styles.btnSos, styles.btnSm)}
             >
               🚨 {t('sos.button')}
             </button>
@@ -568,9 +500,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
               <div className={styles.profileName} style={{ textTransform: 'capitalize' }}>
                 {displayName}
               </div>
-              {/* 🆕 Dropped the hardcoded "AMB-2026-049" ID — the backend now
-                  identifies the patient from the JWT, not a fake display ID.
-                  Showing the account email here instead. */}
               <div className={styles.profileId}>
                 {userEmail} | <span className={styles.conditionHighlight}>📋 {chronicCondition ? conditionLabel(chronicCondition) : t('profile.noCondition')}</span>
               </div>
@@ -638,14 +567,12 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
               </>
             )}
 
-            {/* ⏰ Daily Medication Checklist Card — 🆕 now driven by real
-                AdherenceLog records from the backend cron job instead of
-                hardcoded state. */}
+            {/* ⏰ Daily Medication Checklist Card */}
             <div className={styles.metricCard} style={{ marginTop: '1rem' }}>
-              <span className={styles.cardLabel} style={{ color: '#00e5ff' }}>⏰ {t('doses.heading')}</span>
+              <span className={styles.cardLabel} style={{ color: 'var(--accent-cyan)' }}>⏰ {t('doses.heading')}</span>
               <div style={{ marginTop: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                 {adherenceLogs.length === 0 ? (
-                  <p style={{ color: '#9aa1b3', fontSize: '0.78rem', margin: 0 }}>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.78rem', margin: 0 }}>
                     {t('doses.empty')}
                   </p>
                 ) : (
@@ -658,16 +585,16 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                     const timeLabel = new Date(log.scheduledFor).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
                     return (
-                      <div key={log._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(255,255,255,0.03)', padding: '0.5rem', borderRadius: '4px' }}>
+                      <div key={log._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--row-bg)', padding: '0.5rem', borderRadius: '4px' }}>
                         <div style={{ fontSize: '0.82rem' }}>
                           <div style={{
-                            color: taken ? '#4caf50' : missed ? '#ff1744' : '#fff',
+                            color: taken ? 'var(--ok)' : missed ? 'var(--danger-text)' : 'var(--text-main)',
                             textDecoration: taken ? 'line-through' : 'none',
                             fontWeight: 'bold'
                           }}>
                             {label}
                           </div>
-                          <div style={{ color: '#9aa1b3', fontSize: '0.75rem' }}>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                             {timeLabel}{missed && t('doses.missed')}
                           </div>
                         </div>
@@ -693,7 +620,7 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
               <h3 className={styles.sectionHeading}>{t('chart.heading', { label: metricLabel, unit: metricCfg.unit })}</h3>
 
               {chartSeries.length === 0 ? (
-                <p style={{ color: '#9aa1b3', fontSize: '0.85rem', margin: '1rem 0' }}>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '1rem 0' }}>
                   {historyLoaded
                     ? t('chart.empty')
                     : t('chart.loading')}
@@ -728,18 +655,18 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
 
             {/* 🩺 Doctor's Clinical Notes & Instructions Card */}
             <div className={styles.chartContainer} style={{ marginTop: '1rem', padding: '1rem' }}>
-              <h3 className={styles.sectionHeading} style={{ color: '#00e5ff', marginBottom: '0.5rem' }}>👨‍⚕️ {t('careplan.heading')}</h3>
+              <h3 className={styles.sectionHeading} style={{ color: 'var(--accent-cyan)', marginBottom: '0.5rem' }}>👨‍⚕️ {t('careplan.heading')}</h3>
               {carePlan ? (
                 <>
-                  <p style={{ color: '#d0d5dd', fontSize: '0.85rem', lineHeight: '1.4', margin: 0, whiteSpace: 'pre-wrap' }}>
+                  <p style={{ color: 'var(--text-body)', fontSize: '0.85rem', lineHeight: '1.4', margin: 0, whiteSpace: 'pre-wrap' }}>
                     {carePlan.content}
                   </p>
-                  <div style={{ color: '#9aa1b3', fontSize: '0.75rem', marginTop: '0.6rem', textAlign: 'right' }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '0.6rem', textAlign: 'right' }}>
                     {t('careplan.updatedBy', { doctor: carePlan.doctor?.name || t('careplan.yourDoctor'), date: new Date(carePlan.updatedAt).toLocaleString(locale) })}
                   </div>
                 </>
               ) : (
-                <p style={{ color: '#9aa1b3', fontSize: '0.85rem', margin: 0 }}>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>
                   {carePlanLoaded
                     ? t('careplan.none')
                     : t('careplan.loading')}
@@ -749,12 +676,11 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
           </div>
         </div>
 
-        {/* 💊 Active Prescriptions & Refill Management Section — 🆕 now
-            driven by real Prescription records fetched from the backend. */}
-        <div style={{ marginTop: '1.5rem', background: '#12131a', border: '1px solid #1e202e', padding: '1rem', borderRadius: '8px' }}>
+        {/* 💊 Active Prescriptions & Refill Management Section */}
+        <div style={{ marginTop: '1.5rem', background: 'var(--panel)', backdropFilter: 'var(--panel-blur)', boxShadow: 'var(--panel-shadow)', border: '1px solid var(--panel-border)', padding: '1rem', borderRadius: '8px' }}>
           <h3 className={styles.sectionHeading} style={{ marginBottom: '0.8rem' }}>💊 {t('rx.heading')}</h3>
           {prescriptions.length === 0 ? (
-            <p style={{ color: '#9aa1b3', fontSize: '0.85rem' }}>{t('rx.empty')}</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t('rx.empty')}</p>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
               {prescriptions.map(item => {
@@ -767,10 +693,10 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                   t('rx.active');
 
                 const statusColor =
-                  refillStatus === 'Pending' ? '#ff9800' :
-                  refillStatus === 'Approved' ? '#4caf50' :
-                  refillStatus === 'Declined' ? '#ff1744' :
-                  (item.status === 'Active' ? '#4caf50' : '#ff9800');
+                  refillStatus === 'Pending' ? 'var(--pending)' :
+                  refillStatus === 'Approved' ? 'var(--ok)' :
+                  refillStatus === 'Declined' ? 'var(--danger-text)' :
+                  (item.status === 'Active' ? 'var(--ok)' : 'var(--pending)');
 
                 const buttonLabel =
                   refillStatus === 'Pending' ? t('rx.btnRequested') :
@@ -781,10 +707,10 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                 const buttonDisabled = refillStatus === 'Pending' || refillStatus === 'Approved';
 
                 return (
-                  <div key={item.id} style={{ background: '#0a0b0e', border: '1px solid #222533', padding: '0.8rem', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div key={item.id} style={{ background: 'var(--inner-bg)', border: '1px solid var(--inner-border)', padding: '0.8rem', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                     <div>
-                      <div style={{ color: '#fff', fontWeight: 'bold' }}>{item.name} ({item.dosage})</div>
-                      <div style={{ color: '#9aa1b3', fontSize: '0.78rem' }}>{item.freq}</div>
+                      <div style={{ color: 'var(--text-main)', fontWeight: 'bold' }}>{item.name} ({item.dosage})</div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{item.freq}</div>
                       <div style={{ color: statusColor, fontSize: '0.72rem', fontWeight: 'bold', marginTop: '0.2rem' }}>
                         ● {statusLabel}
                       </div>
@@ -792,16 +718,7 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                     <button
                       onClick={() => handleRefillRequest(item.id, item.name, item.dosage)}
                       disabled={buttonDisabled}
-                      style={{
-                        background: buttonDisabled ? '#33384f' : '#1565c0',
-                        color: '#fff',
-                        border: 'none',
-                        borderRadius: '4px',
-                        padding: '0.4rem 0.8rem',
-                        fontWeight: 'bold',
-                        cursor: buttonDisabled ? 'default' : 'pointer',
-                        fontSize: '0.75rem'
-                      }}
+                      className={cx(styles.btn, styles.btnBlue, styles.btnSm)}
                     >
                       {buttonLabel}
                     </button>
@@ -814,99 +731,35 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
 
         {/* 🔘 ACTION TOOLBAR BUTTONS */}
         <div style={{ marginTop: '1.2rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.8rem' }}>
-          <button
-            onClick={handleOpenSettings}
-            style={{
-              background: '#1565c0',
-              color: '#fff',
-              border: 'none',
-              padding: '0.85rem 1rem',
-              borderRadius: '6px',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              fontSize: '0.82rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem',
-              boxShadow: '0 2px 8px rgba(33, 150, 243, 0.3)'
-            }}
-          >
+          <button onClick={handleOpenSettings} className={cx(styles.btn, styles.btnBlue, styles.btnLg)}>
             [+] {t('toolbar.log')}
           </button>
 
-          <button
-            onClick={() => setShowScheduleModal(true)}
-            style={{
-              background: '#12131a',
-              color: '#fff',
-              border: '1px solid #33384f',
-              padding: '0.85rem 1rem',
-              borderRadius: '6px',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              fontSize: '0.82rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem'
-            }}
-          >
+          <button onClick={() => setShowScheduleModal(true)} className={cx(styles.btn, styles.btnSoft, styles.btnLg)}>
             [📅] {t('toolbar.schedule')}
           </button>
 
-          <button
-            onClick={() => setShowPaymentModal(true)}
-            style={{
-              background: '#ffffff',
-              color: '#12131a',
-              border: 'none',
-              padding: '0.85rem 1rem',
-              borderRadius: '6px',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              fontSize: '0.82rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem'
-            }}
-          >
+          <button onClick={() => setShowPaymentModal(true)} className={cx(styles.btn, styles.btnLight, styles.btnLg)}>
             💳 {t('toolbar.pay')}
           </button>
 
-          <button
-            onClick={() => setShowHistoryModal(true)}
-            style={{
-              background: '#12131a',
-              color: '#2196f3',
-              border: '1px solid #2196f3',
-              padding: '0.85rem 1rem',
-              borderRadius: '6px',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              fontSize: '0.82rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.4rem'
-            }}
-          >
+          {/* Refreshes the list from the database every time it is opened */}
+          <button onClick={() => { fetchPayments(); setShowHistoryModal(true); }} className={cx(styles.btn, styles.btnOutline, styles.btnLg)}>
             📜 {t('toolbar.receipts')}
           </button>
         </div>
 
         {/* 🩺 MODAL 1: Dynamic Log Vitals & Chronic Condition */}
         {showModal && (
-          <div role="dialog" aria-modal="true" aria-label={t('vitals.dialog')} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-            <div style={{ background: '#12131a', border: '1px solid #2196f3', padding: '1.5rem', borderRadius: '8px', width: '440px', maxWidth: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
-              <h3 style={{ color: '#2196f3', marginTop: 0 }}>🩺 {t('vitals.title')}</h3>
+          <div role="dialog" aria-modal="true" aria-label={t('vitals.dialog')} style={overlayStyle}>
+            <div style={modalCardStyle('var(--brand-link)', '440px', { maxHeight: '90vh', overflowY: 'auto' })}>
+              <h3 style={{ color: 'var(--brand-link)', marginTop: 0 }}>🩺 {t('vitals.title')}</h3>
               <form onSubmit={handleSaveProfile}>
 
                 {/* Condition Selector */}
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{t('vitals.condition')}</label>
-                  <select aria-label={t('vitals.conditionAria')} value={tempCondition} onChange={(e) => setTempCondition(e.target.value)} style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }}>
+                  <label style={fieldLabelStyle}>{t('vitals.condition')}</label>
+                  <select aria-label={t('vitals.conditionAria')} value={tempCondition} onChange={(e) => setTempCondition(e.target.value)} style={fieldStyle}>
                     {CHRONIC_CONDITIONS.map((cond, idx) => (
                       <option key={idx} value={cond}>{conditionLabel(cond)}</option>
                     ))}
@@ -917,23 +770,23 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                 {(tempCondition === 'Asthma' || tempCondition === 'COPD') ? (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem', marginBottom: '1rem' }}>
                     <div>
-                      <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{t('vitals.peakFlow')}</label>
-                      <input aria-label={t('vitals.peakFlowAria')} type="number" placeholder="450" value={peakFlow} onChange={(e) => setPeakFlow(e.target.value)} style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }} />
+                      <label style={fieldLabelStyle}>{t('vitals.peakFlow')}</label>
+                      <input aria-label={t('vitals.peakFlowAria')} type="number" placeholder="450" value={peakFlow} onChange={(e) => setPeakFlow(e.target.value)} style={fieldStyle} />
                     </div>
                     <div>
-                      <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{t('vitals.spO2')}</label>
-                      <input aria-label={t('vitals.spO2Aria')} type="number" placeholder="98" value={spO2} onChange={(e) => setSpO2(e.target.value)} style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }} />
+                      <label style={fieldLabelStyle}>{t('vitals.spO2')}</label>
+                      <input aria-label={t('vitals.spO2Aria')} type="number" placeholder="98" value={spO2} onChange={(e) => setSpO2(e.target.value)} style={fieldStyle} />
                     </div>
                   </div>
                 ) : tempCondition.includes('Diabetes') ? (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem', marginBottom: '1rem' }}>
                     <div>
-                      <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{t('vitals.glucose')}</label>
-                      <input aria-label={t('vitals.glucoseAria')} type="number" step="0.1" placeholder="5.6" value={bloodGlucose} onChange={(e) => setBloodGlucose(e.target.value)} style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }} />
+                      <label style={fieldLabelStyle}>{t('vitals.glucose')}</label>
+                      <input aria-label={t('vitals.glucoseAria')} type="number" step="0.1" placeholder="5.6" value={bloodGlucose} onChange={(e) => setBloodGlucose(e.target.value)} style={fieldStyle} />
                     </div>
                     <div>
-                      <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{t('baseline.mealContext')}</label>
-                      <select aria-label={t('vitals.mealAria')} value={mealContext} onChange={(e) => setMealContext(e.target.value)} style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }}>
+                      <label style={fieldLabelStyle}>{t('baseline.mealContext')}</label>
+                      <select aria-label={t('vitals.mealAria')} value={mealContext} onChange={(e) => setMealContext(e.target.value)} style={fieldStyle}>
                         <option value="Fasting">{t('meal.Fasting')}</option>
                         <option value="Post-Meal (2 hrs)">{t('meal.Post-Meal (2 hrs)')}</option>
                         <option value="Random">{t('meal.Random')}</option>
@@ -943,19 +796,19 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                 ) : (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem', marginBottom: '1rem' }}>
                     <div>
-                      <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{t('vitals.systolic')}</label>
-                      <input aria-label={t('vitals.systolicAria')} type="number" placeholder="120" value={systolic} onChange={(e) => setSystolic(e.target.value)} style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }} />
+                      <label style={fieldLabelStyle}>{t('vitals.systolic')}</label>
+                      <input aria-label={t('vitals.systolicAria')} type="number" placeholder="120" value={systolic} onChange={(e) => setSystolic(e.target.value)} style={fieldStyle} />
                     </div>
                     <div>
-                      <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{t('vitals.diastolic')}</label>
-                      <input aria-label={t('vitals.diastolicAria')} type="number" placeholder="80" value={diastolic} onChange={(e) => setDiastolic(e.target.value)} style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }} />
+                      <label style={fieldLabelStyle}>{t('vitals.diastolic')}</label>
+                      <input aria-label={t('vitals.diastolicAria')} type="number" placeholder="80" value={diastolic} onChange={(e) => setDiastolic(e.target.value)} style={fieldStyle} />
                     </div>
                   </div>
                 )}
 
                 {/* Medication Adherence Checkbox */}
-                <div style={{ marginBottom: '1rem', background: 'rgba(255,255,255,0.03)', padding: '0.6rem', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <label htmlFor="modalMedCheck" style={{ color: '#fff', fontSize: '0.8rem', cursor: 'pointer' }}>
+                <div style={{ marginBottom: '1rem', background: 'var(--row-bg)', padding: '0.6rem', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <label htmlFor="modalMedCheck" style={{ color: 'var(--text-main)', fontSize: '0.8rem', cursor: 'pointer' }}>
                     💊 {t('vitals.tookMeds')}
                   </label>
                   <input
@@ -969,23 +822,23 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
 
                 {/* Symptom / Notes Log Input */}
                 <div style={{ marginBottom: '1.2rem' }}>
-                  <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{t('vitals.notes')}</label>
+                  <label style={fieldLabelStyle}>{t('vitals.notes')}</label>
                   <textarea
                     rows="2"
                     aria-label={t('vitals.notesAria')}
                     placeholder={t('vitals.notesPlaceholder')}
                     value={symptomNotes}
                     onChange={(e) => setSymptomNotes(e.target.value)}
-                    style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px', resize: 'vertical' }}
+                    style={{ ...fieldStyle, resize: 'vertical' }}
                   />
                 </div>
 
                 {/* Modal Buttons */}
                 <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
-                  <button type="submit" style={{ background: '#1565c0', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' }}>
+                  <button type="submit" className={cx(styles.btn, styles.btnBlue)}>
                     {t('vitals.save')}
                   </button>
-                  <button type="button" onClick={() => setShowModal(false)} style={{ background: 'transparent', color: '#aaa', border: '1px solid #444', padding: '0.6rem 1.2rem', borderRadius: '4px', cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setShowModal(false)} className={cx(styles.btn, styles.btnCancel)}>
                     {t('common.cancel')}
                   </button>
                 </div>
@@ -996,23 +849,23 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
 
         {/* 📅 MODAL 2: Telehealth Booking */}
         {showScheduleModal && (
-          <div role="dialog" aria-modal="true" aria-label={t('schedule.dialog')} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-            <div style={{ background: '#12131a', border: '1px solid #2196f3', padding: '1.5rem', borderRadius: '8px', width: '400px', maxWidth: '90%' }}>
-              <h3 style={{ color: '#2196f3', marginTop: 0 }}>📅 {t('schedule.title')}</h3>
+          <div role="dialog" aria-modal="true" aria-label={t('schedule.dialog')} style={overlayStyle}>
+            <div style={modalCardStyle('var(--brand-link)', '400px')}>
+              <h3 style={{ color: 'var(--brand-link)', marginTop: 0 }}>📅 {t('schedule.title')}</h3>
               <form onSubmit={handleBookAppointment}>
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{t('schedule.select')}</label>
-                  <select aria-label={t('schedule.aria')} value={selectedSlot} onChange={(e) => setSelectedSlot(e.target.value)} required style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }}>
+                  <label style={fieldLabelStyle}>{t('schedule.select')}</label>
+                  <select aria-label={t('schedule.aria')} value={selectedSlot} onChange={(e) => setSelectedSlot(e.target.value)} required style={fieldStyle}>
                     <option value="">{t('schedule.choose')}</option>
                     <option value="Today at 2:00 PM (EAT)">{t('schedule.today')}</option>
                     <option value="Tomorrow at 10:00 AM (EAT)">{t('schedule.tomorrow')}</option>
                   </select>
                 </div>
                 <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
-                  <button type="submit" style={{ background: '#1565c0', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' }}>
+                  <button type="submit" className={cx(styles.btn, styles.btnBlue)}>
                     {t('schedule.connect')}
                   </button>
-                  <button type="button" onClick={() => setShowScheduleModal(false)} style={{ background: 'transparent', color: '#aaa', border: '1px solid #444', padding: '0.6rem 1.2rem', borderRadius: '4px', cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setShowScheduleModal(false)} className={cx(styles.btn, styles.btnCancel)}>
                     {t('common.cancel')}
                   </button>
                 </div>
@@ -1023,23 +876,23 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
 
         {/* 💳 MODAL 3: Pay Consultation Fee Gateway */}
         {showPaymentModal && (
-          <div role="dialog" aria-modal="true" aria-label={t('pay.dialog')} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-            <div style={{ background: '#12131a', border: '1px solid #4caf50', padding: '1.5rem', borderRadius: '8px', width: '420px', maxWidth: '90%' }}>
-              <h3 style={{ color: '#4caf50', marginTop: 0 }}>💳 {t('pay.title')}</h3>
+          <div role="dialog" aria-modal="true" aria-label={t('pay.dialog')} style={overlayStyle}>
+            <div style={modalCardStyle('var(--ok)', '420px')}>
+              <h3 style={{ color: 'var(--ok)', marginTop: 0 }}>💳 {t('pay.title')}</h3>
               <div style={{ marginBottom: '1.2rem' }}>
-                <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{t('pay.mpesaLabel')}</label>
-                <input aria-label={t('pay.mpesaAria')} type="text" placeholder={t('pay.phonePlaceholder')} value={mpesaPhone} onChange={(e) => setMpesaPhone(e.target.value)} style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }} />
-                <button onClick={handleMpesaPayment} style={{ marginTop: '0.6rem', width: '100%', background: '#1b5e20', color: '#fff', border: 'none', padding: '0.6rem', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' }}>
+                <label style={fieldLabelStyle}>{t('pay.mpesaLabel')}</label>
+                <input aria-label={t('pay.mpesaAria')} type="text" inputMode="tel" placeholder={t('pay.phonePlaceholder')} value={mpesaPhone} onChange={(e) => setMpesaPhone(e.target.value)} style={fieldStyle} />
+                <button onClick={handleMpesaPayment} disabled={paying} className={cx(styles.btn, styles.btnGreen, styles.btnFull)} style={{ marginTop: '0.6rem' }}>
                   📲 {t('pay.send')}
                 </button>
               </div>
-              <div style={{ borderTop: '1px solid #222533', paddingTop: '1rem', marginTop: '1rem' }}>
-                <button onClick={handlePaystackPayment} style={{ width: '100%', background: '#00c3f7', color: '#000', border: 'none', padding: '0.6rem', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' }}>
+              <div style={{ borderTop: '1px solid var(--inner-border)', paddingTop: '1rem', marginTop: '1rem' }}>
+                <button onClick={handlePaystackPayment} disabled={paying} className={cx(styles.btn, styles.btnCyan, styles.btnFull)}>
                   💳 {t('pay.card')}
                 </button>
               </div>
               <div style={{ textAlign: 'right', marginTop: '1rem' }}>
-                <button onClick={() => setShowPaymentModal(false)} style={{ background: 'transparent', color: '#aaa', border: '1px solid #444', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer' }}>
+                <button onClick={() => setShowPaymentModal(false)} className={cx(styles.btn, styles.btnCancel, styles.btnSm)}>
                   {t('common.close')}
                 </button>
               </div>
@@ -1047,27 +900,42 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
           </div>
         )}
 
-        {/* 📜 MODAL 4: Payment Receipts & Audit History */}
+        {/* 📜 MODAL 4: Payment Receipts (loaded from MongoDB) */}
         {showHistoryModal && (
-          <div role="dialog" aria-modal="true" aria-label={t('receipts.dialog')} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-            <div style={{ background: '#12131a', border: '1px solid #2196f3', padding: '1.5rem', borderRadius: '8px', width: '520px', maxWidth: '90%' }}>
-              <h3 style={{ color: '#2196f3', marginTop: 0 }}>📜 {t('receipts.title')}</h3>
+          <div role="dialog" aria-modal="true" aria-label={t('receipts.dialog')} style={overlayStyle}>
+            <div style={modalCardStyle('var(--brand-link)', '520px')}>
+              <h3 style={{ color: 'var(--brand-link)', marginTop: 0 }}>📜 {t('receipts.title')}</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', maxHeight: '300px', overflowY: 'auto' }}>
-                {paymentHistory.map((item) => (
-                  <div key={item.id} style={{ background: '#0a0b0e', border: '1px solid #222533', padding: '0.8rem', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.85rem' }}>{item.id} — {item.amount}</div>
-                      <div style={{ color: '#9aa1b3', fontSize: '0.75rem' }}>{t('receipts.via', { date: item.date, method: item.method })}</div>
-                      <div style={{ color: '#8f95a3', fontSize: '0.7rem' }}>{t('receipts.ref', { ref: item.ref })}</div>
-                    </div>
-                    <span style={{ color: '#4caf50', background: 'rgba(76, 175, 80, 0.1)', padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 'bold' }}>
-                      {item.status === 'Completed' ? t('receipts.completed') : item.status}
-                    </span>
-                  </div>
-                ))}
+                {payments.length === 0 ? (
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>{tt('receipts.empty', 'No payments yet.')}</p>
+                ) : (
+                  payments.map((item) => {
+                    const paidDate = new Date(item.paidAt || item.createdAt).toLocaleString(locale);
+                    const shortId = `PAY-${String(item._id).slice(-6).toUpperCase()}`;
+                    const statusColor =
+                      item.status === 'Completed' ? 'var(--ok)' :
+                      item.status === 'Failed' ? 'var(--danger-text)' :
+                      'var(--pending)';
+
+                    return (
+                      <div key={item._id} style={{ background: 'var(--inner-bg)', border: '1px solid var(--inner-border)', padding: '0.8rem', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                        <div>
+                          <div style={{ color: 'var(--text-main)', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                            {shortId} — {item.currency || 'KES'} {Number(item.amount).toLocaleString()}
+                          </div>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{t('receipts.via', { date: paidDate, method: item.method })}</div>
+                          <div style={{ color: 'var(--text-subtle)', fontSize: '0.7rem', wordBreak: 'break-all' }}>{t('receipts.ref', { ref: item.reference })}</div>
+                        </div>
+                        <span style={{ color: statusColor, background: item.status === 'Completed' ? 'var(--ok-bg)' : 'var(--row-bg)', padding: '0.2rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                          {item.status === 'Completed' ? t('receipts.completed') : item.status}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
               </div>
               <div style={{ textAlign: 'right', marginTop: '1rem' }}>
-                <button onClick={() => setShowHistoryModal(false)} style={{ background: 'transparent', color: '#aaa', border: '1px solid #444', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer' }}>
+                <button onClick={() => setShowHistoryModal(false)} className={cx(styles.btn, styles.btnCancel, styles.btnSm)}>
                   {t('common.close')}
                 </button>
               </div>
@@ -1077,17 +945,14 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
 
         {/* 🎥 Patient Video Overlay */}
         {activeCallRoom && (
-          <div role="dialog" aria-modal="true" aria-label={t('call.dialog')} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.92)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 2000 }}>
-            <div style={{ width: '90%', height: '85%', background: '#12131a', border: '1px solid #4caf50', borderRadius: '8px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+          <div role="dialog" aria-modal="true" aria-label={t('call.dialog')} style={{ ...overlayStyle, background: 'var(--overlay-strong)', flexDirection: 'column', zIndex: 2000 }}>
+            <div style={{ width: '90%', height: '85%', background: 'var(--modal-bg)', border: '1px solid var(--ok)', borderRadius: '8px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
 
-              <div style={{ padding: '0.8rem 1.2rem', background: '#0a0b0e', borderBottom: '1px solid #222533', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: '#4caf50', fontWeight: 'bold', fontSize: '0.9rem' }}>
+              <div style={{ padding: '0.8rem 1.2rem', background: 'var(--inner-bg)', borderBottom: '1px solid var(--inner-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ color: 'var(--ok)', fontWeight: 'bold', fontSize: '0.9rem' }}>
                   {t('call.connected', { room: activeCallRoom })}
                 </span>
-                <button
-                  onClick={() => setActiveCallRoom(null)}
-                  style={{ background: '#c62828', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
-                >
+                <button onClick={() => setActiveCallRoom(null)} className={cx(styles.btn, styles.btnRed, styles.btnSm)}>
                   {t('call.leave')}
                 </button>
               </div>

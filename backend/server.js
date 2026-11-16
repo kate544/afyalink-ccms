@@ -16,6 +16,7 @@ const prescriptionRoutes = require('./routes/prescriptionRoutes');
 const adherenceRoutes = require('./routes/adherenceRoutes');
 // 🆕 Care plan routes: doctor writes a plan, the patient sees it.
 const carePlanRoutes = require('./routes/carePlanRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 // 🆕 Admin routes: user management
 const adminRoutes = require('./routes/adminRoutes');
 
@@ -48,6 +49,7 @@ app.use('/api/alerts', alertRoutes);
 app.use('/api/prescriptions', prescriptionRoutes);
 app.use('/api/adherence', adherenceRoutes);
 app.use('/api/careplans', carePlanRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api/admin', adminRoutes); // 🆕 Admin route
 
 app.post('/api/mpesa/stk', getMpesaToken, triggerStkPush);

@@ -1,19 +1,33 @@
 .authWrapper {
-  min-height: 85vh;
+  min-height: 120vh; /* 🆕 was 85vh, which left a white strip under the image */
+  box-sizing: border-box;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end; /* 🆕 card moves right so the doctor's and patient's hands stay visible */
   align-items: center;
-  padding: 1rem;
+  padding: 1rem clamp(1rem, 6vw, 5rem); /* 🆕 */
+  /* 🆕 background photo with a light navy tint that deepens toward the card */
+  background:
+    linear-gradient(90deg, rgba(7, 18, 43, 0.05), rgba(7, 18, 43, 0.4)),
+    url('/login.jpg') center / cover no-repeat;
 }
 
 .authCard {
   width: 100%;
   max-width: 440px;
-  background-color: #0d0e12;
+  background-color: rgba(13, 14, 18, 0.92); /* 🆕 slightly translucent */
+  backdrop-filter: blur(10px); /* 🆕 frosted-glass effect over the photo */
   border: 3px solid #23262f;
   border-radius: 16px;
   padding: 2.5rem;
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7);
+}
+
+/* 🆕 On phones and small tablets, center the card */
+@media (max-width: 900px) {
+  .authWrapper {
+    justify-content: center;
+    background-position: 45% center;
+  }
 }
 
 .authHeader {
@@ -60,6 +74,8 @@
   font-size: 0.9rem; /* 🆕 slightly smaller text for 3 tabs */
   border-radius: 6px;
   cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
   transition: all 0.2s ease;
 }
 

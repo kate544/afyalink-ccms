@@ -3,6 +3,47 @@ import styles from './DoctorDashboard.module.css';
 import API from '../../utils/api';
 import { getMetricConfig, buildSeries, isAbnormal } from '../../utils/vitalsMetrics';
 import TextSizeControl from '../TextSizeControl/TextSizeControl';
+import ThemeToggle from '../ThemeToggle/ThemeToggle';
+
+// Shared inline-style helpers. They use CSS variables so they follow the light/dark theme.
+const overlayStyle = {
+  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+  background: 'var(--overlay)',
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+  zIndex: 1000,
+};
+
+const modalCardStyle = (borderColor, width, extra = {}) => ({
+  background: 'var(--modal-bg)',
+  border: `1px solid ${borderColor}`,
+  color: 'var(--text-main)',
+  padding: '1.5rem',
+  borderRadius: '8px',
+  width,
+  maxWidth: '90%',
+  ...extra,
+});
+
+const fieldLabelStyle = { display: 'block', color: 'var(--text-muted)', fontSize: '0.8rem', marginBottom: '0.4rem' };
+
+const fieldStyle = {
+  width: '100%',
+  background: 'var(--field-bg)',
+  border: '1px solid var(--field-border)',
+  color: 'var(--text-main)',
+  padding: '0.6rem',
+  borderRadius: '4px',
+};
+
+const primaryBtnStyle = {
+  background: '#1565c0', color: '#fff', border: 'none',
+  padding: '0.6rem 1.2rem', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer',
+};
+
+const cancelBtnStyle = {
+  background: 'transparent', color: 'var(--cancel-text)',
+  border: '1px solid var(--cancel-border)', padding: '0.6rem 1.2rem', borderRadius: '4px', cursor: 'pointer',
+};
 
 export default function DoctorDashboard({ userEmail, onSignOut }) {
   const [isHighContrast, setIsHighContrast] = useState(false);
@@ -211,7 +252,7 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
 
   const [appointments] = useState([
     { id: 'APT-301', patient: 'Kathryn Mwamburi', slot: 'Today at 2:00 PM (EAT)', status: 'Confirmed' },
-    { id: 'APT-302', patient: 'David Omwamba', slot: 'Tomorrow at 10:00 AM (EAT)', status: 'Pending' }
+    { id: 'APT-302', patient: 'Victor Muthee', slot: 'Tomorrow at 10:00 AM (EAT)', status: 'Pending' }
   ]);
 
   //Approve/Decline now go through the authenticated API client against
@@ -361,7 +402,7 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
   };
 
   return (
-    <div className={`${styles.pageWrapper} ${isHighContrast ? styles.highContrastTheme : styles.standardTheme}`}>
+    <div className={`${styles.pageWrapper} ${isHighContrast ? styles.highContrastTheme : ''}`}>
       <div className={styles.dashboardContainer}>
 
         <header className={styles.headerBlock} style={{ flexWrap: 'wrap', gap: '1rem' }}>
@@ -371,12 +412,16 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
 
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <TextSizeControl />
+            {/* 🆕 Light / Dark toggle */}
+            <ThemeToggle />
+            <div className={styles.controlsGroup}>
+              <TextSizeControl />
+            </div>
             <button
               className={styles.contrastBadge}
               onClick={() => setIsHighContrast(!isHighContrast)}
             >
-              {isHighContrast ? 'HIGH CONTRAST: ON' : 'STANDARD DARK'}
+              {isHighContrast ? 'HIGH CONTRAST: ON' : 'STANDARD CONTRAST'}
             </button>
           </div>
         </header>
@@ -401,48 +446,44 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
           <div className={styles.statBox}>
             <span className={styles.statLabel}>Critical Alarms Pending</span>
-            <div className={styles.statValue} style={{ color: '#ffb300' }}>
+            <div className={styles.statValue} style={{ color: 'var(--warn-text)' }}>
               {incomingPatients.filter(p => p.status === 'Spike').length} <span className={styles.statUnit}>Spikes</span>
             </div>
           </div>
           <div className={styles.statBox}>
             <span className={styles.statLabel}>🚨 Active SOS Alerts</span>
-            <div className={styles.statValue} style={{ color: '#ff1744' }}>
+            <div className={styles.statValue} style={{ color: 'var(--sos-title)' }}>
               {sosAlerts.length} <span className={styles.statUnit}>Urgent</span>
             </div>
           </div>
           <div className={styles.statBox}>
             <span className={styles.statLabel}>Pending Refills</span>
-            <div className={styles.statValue} style={{ color: '#00e5ff' }}>
+            <div className={styles.statValue} style={{ color: 'var(--accent-cyan)' }}>
               {refillRequests.length} <span className={styles.statUnit}>Requests</span>
             </div>
           </div>
-          {/* 🆕 */}
           <div className={styles.statBox}>
             <span className={styles.statLabel}>💊 Missed Doses</span>
-            <div className={styles.statValue} style={{ color: '#ff5252' }}>
+            <div className={styles.statValue} style={{ color: 'var(--danger-text)' }}>
               {missedDoses.length} <span className={styles.statUnit}>Today</span>
             </div>
           </div>
         </div>
 
         {sosAlerts.length > 0 && (
-          <div style={{ background: 'rgba(255, 23, 68, 0.15)', border: '1px solid #ff1744', padding: '1rem', borderRadius: '8px', marginBottom: '1.5rem' }}>
-            <h3 style={{ color: '#ff1744', margin: '0 0 0.5rem 0', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              🚨 URGENT EMERGENCY DISPATCH ALERTS
-            </h3>
+          <div className={styles.sosBanner} role="alert">
+            <h3 className={styles.sosTitle}>🚨 URGENT EMERGENCY DISPATCH ALERTS</h3>
             {sosAlerts.map(alertItem => (
-              <div key={alertItem.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.4)', padding: '0.6rem 1rem', borderRadius: '4px', marginBottom: '0.4rem' }}>
+              <div key={alertItem.id} className={styles.sosRow}>
                 <div style={{ fontSize: '0.85rem' }}>
-                  <strong style={{ color: '#fff' }}>{alertItem.patientName}</strong>{' '}
-                  <span style={{ color: '#ff1744' }}>🚨 SOS Flagged at {alertItem.triggeredAt}</span>
+                  <strong style={{ color: 'var(--text-main)' }}>{alertItem.patientName}</strong>{' '}
+                  <span className={styles.sosText}>🚨 SOS Flagged at {alertItem.triggeredAt}</span>
                   {!alertItem.smsDispatched && (
-                    <span style={{ color: '#ff9800', marginLeft: '0.5rem', fontSize: '0.75rem' }}>(SMS not delivered)</span>
+                    <span style={{ color: 'var(--pending)', marginLeft: '0.5rem', fontSize: '0.75rem' }}>(SMS not delivered)</span>
                   )}
                 </div>
                 <button
-                  className={styles.actionBtn}
-                  style={{ background: '#2e7d32', color: '#fff', border: 'none' }}
+                  className={styles.ackBtn}
                   onClick={() => handleAcknowledgeAlert(alertItem.id, alertItem.patientName)}
                 >
                   Acknowledge
@@ -453,19 +494,17 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
         )}
 
         <div className={styles.streamSection}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <h3 className={styles.sectionHeading} style={{ margin: 0 }}>Remote Telemetry Monitor Stream</h3>
-            <span style={{ fontSize: '0.75rem', color: '#00c853', background: 'rgba(0, 200, 83, 0.1)', padding: '0.2rem 0.6rem', borderRadius: '4px', border: '1px solid #00c853', fontWeight: 'bold' }}>
-              🔴 LIVE STREAM ACTIVE
-            </span>
+            <span className={styles.liveBadge}>🔴 LIVE STREAM ACTIVE</span>
           </div>
 
           {incomingPatients.length === 0 ? (
-            <p style={{ color: '#9aa1b3', fontSize: '0.85rem' }}>No patient telemetry yet — waiting for the first vitals log.</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No patient telemetry yet — waiting for the first vitals log.</p>
           ) : (
             <div className={styles.patientGrid}>
               {incomingPatients.map((patient) => (
-                <div key={patient.id} className={styles.patientCard} style={{ borderColor: patient.hasSos ? '#ff1744' : undefined }}>
+                <div key={patient.id} className={styles.patientCard} style={{ borderColor: patient.hasSos ? 'var(--sos-border)' : undefined }}>
                   <div className={styles.cardHeader}>
                     <div>
                       <h4 className={styles.patientName}>{patient.name}</h4>
@@ -513,12 +552,12 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
                     )}
                   </div>
 
-                  <div style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid #1e202e', fontSize: '0.78rem' }}>
-                    <div style={{ color: patient.medTaken ? '#4caf50' : '#ff9800', fontWeight: 'bold' }}>
+                  <div style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--inner-border)', fontSize: '0.78rem' }}>
+                    <div style={{ color: patient.medTaken ? 'var(--ok)' : 'var(--pending)', fontWeight: 'bold' }}>
                       💊 Daily Dose: {patient.medTaken ? '✓ Recorded Taken' : '⚠️ Unconfirmed / Missed'}
                     </div>
                     {patient.notes && (
-                      <div style={{ color: '#aaa', fontStyle: 'italic', marginTop: '0.2rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                      <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '0.2rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                         📝 "{patient.notes}"
                       </div>
                     )}
@@ -526,24 +565,14 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
 
                   <div className={styles.cardFooter} style={{ gap: '0.5rem' }}>
                     <span className={styles.timeTag}>🕒 {patient.time}</span>
-                    <div style={{ display: 'flex', gap: '0.4rem' }}>
-                      {/* 🆕 Problem 1: longitudinal reading history */}
-                      <button
-                        onClick={() => setHistoryPatient(patient)}
-                        style={{ background: '#6a1b9a', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.4rem 0.7rem', fontSize: '0.72rem', fontWeight: 'bold', cursor: 'pointer' }}
-                      >
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <button className={styles.historyBtn} onClick={() => setHistoryPatient(patient)}>
                         📈 History
                       </button>
-                      <button
-                        onClick={() => handleOpenPrescribe(patient)}
-                        style={{ background: '#2e7d32', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.4rem 0.7rem', fontSize: '0.72rem', fontWeight: 'bold', cursor: 'pointer' }}
-                      >
+                      <button className={styles.prescribeBtn} onClick={() => handleOpenPrescribe(patient)}>
                         💊 Prescribe
                       </button>
-                      <button
-                        className={styles.actionBtn}
-                        onClick={() => handleReviewRecord(patient)}
-                      >
+                      <button className={styles.actionBtn} onClick={() => handleReviewRecord(patient)}>
                         [ Review & Care Plan ]
                       </button>
                     </div>
@@ -554,28 +583,26 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem', marginTop: '1.5rem' }}>
+        <div className={styles.panelGrid}>
 
-          <div style={{ background: '#12131a', border: '1px solid #1e202e', padding: '1rem', borderRadius: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem' }}>
-              <h3 className={styles.sectionHeading} style={{ color: '#00e5ff', margin: 0 }}>💊 Prescription Refill Requests</h3>
-              <span style={{ fontSize: '0.7rem', color: '#00c853', background: 'rgba(0, 200, 83, 0.1)', padding: '0.15rem 0.5rem', borderRadius: '4px', border: '1px solid #00c853', fontWeight: 'bold' }}>
-                🔴 LIVE
-              </span>
+          <div className={styles.panelBox}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem', gap: '0.5rem' }}>
+              <h3 className={styles.sectionHeading} style={{ color: 'var(--accent-cyan)', margin: 0 }}>💊 Prescription Refill Requests</h3>
+              <span className={styles.liveBadge}>🔴 LIVE</span>
             </div>
             {refillRequests.length === 0 ? (
-              <p style={{ color: '#9aa1b3', fontSize: '0.85rem' }}>No pending refill requests.</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No pending refill requests.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
                 {refillRequests.map(req => (
-                  <div key={req.id} style={{ background: '#0a0b0e', border: '1px solid #222533', padding: '0.8rem', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div key={req.id} className={styles.innerBox} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <div>
-                      <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.85rem' }}>{req.medication} ({req.dosage})</div>
-                      <div style={{ color: '#9aa1b3', fontSize: '0.78rem' }}>Patient: {req.patient} • {req.requestedOn}</div>
+                      <div style={{ color: 'var(--text-main)', fontWeight: 'bold', fontSize: '0.85rem' }}>{req.medication} ({req.dosage})</div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>Patient: {req.patient} • {req.requestedOn}</div>
                     </div>
                     <div style={{ display: 'flex', gap: '0.4rem' }}>
-                      <button onClick={() => handleApproveRefill(req.id, req.medication, req.patient)} style={{ background: '#2e7d32', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.4rem 0.6rem', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 'bold' }}>Approve</button>
-                      <button onClick={() => handleDeclineRefill(req.id, req.medication, req.patient)} style={{ background: '#c62828', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.4rem 0.6rem', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 'bold' }}>Decline</button>
+                      <button className={styles.approveBtn} onClick={() => handleApproveRefill(req.id, req.medication, req.patient)}>Approve</button>
+                      <button className={styles.declineBtn} onClick={() => handleDeclineRefill(req.id, req.medication, req.patient)}>Decline</button>
                     </div>
                   </div>
                 ))}
@@ -583,24 +610,21 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
             )}
           </div>
 
-          {/* 🆕 Missed Doses panel — this is the "doctor can finally see
-              adherence" piece. */}
-          <div style={{ background: '#12131a', border: '1px solid #1e202e', padding: '1rem', borderRadius: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem' }}>
-              <h3 className={styles.sectionHeading} style={{ color: '#ff5252', margin: 0 }}>⚠️ Missed Doses Today</h3>
-              <span style={{ fontSize: '0.7rem', color: '#ff5252', background: 'rgba(255, 82, 82, 0.1)', padding: '0.15rem 0.5rem', borderRadius: '4px', border: '1px solid #ff5252', fontWeight: 'bold' }}>
-                🔴 LIVE
-              </span>
+          {/* Missed Doses panel */}
+          <div className={styles.panelBox}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem', gap: '0.5rem' }}>
+              <h3 className={styles.sectionHeading} style={{ color: 'var(--danger-text)', margin: 0 }}>⚠️ Missed Doses Today</h3>
+              <span className={`${styles.liveBadge} ${styles.liveBadgeRed}`}>🔴 LIVE</span>
             </div>
             {missedDoses.length === 0 ? (
-              <p style={{ color: '#9aa1b3', fontSize: '0.85rem' }}>No missed doses recorded today.</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No missed doses recorded today.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
                 {missedDoses.map(dose => (
-                  <div key={dose.id} style={{ background: '#0a0b0e', border: '1px solid #3a1f24', padding: '0.8rem', borderRadius: '6px' }}>
-                    <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.85rem' }}>{dose.medication}</div>
-                    <div style={{ color: '#9aa1b3', fontSize: '0.78rem' }}>Patient: {dose.patient}</div>
-                    <div style={{ color: '#ff5252', fontSize: '0.75rem', marginTop: '0.2rem' }}>Scheduled: {dose.scheduledFor}</div>
+                  <div key={dose.id} className={styles.innerBox} style={{ borderColor: 'var(--missed-border)' }}>
+                    <div style={{ color: 'var(--text-main)', fontWeight: 'bold', fontSize: '0.85rem' }}>{dose.medication}</div>
+                    <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>Patient: {dose.patient}</div>
+                    <div style={{ color: 'var(--danger-text)', fontSize: '0.75rem', marginTop: '0.2rem' }}>Scheduled: {dose.scheduledFor}</div>
                   </div>
                 ))}
               </div>
@@ -609,21 +633,21 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
 
         </div>
 
-        <div style={{ background: '#12131a', border: '1px solid #1e202e', padding: '1rem', borderRadius: '8px', marginTop: '1.5rem' }}>
-          <h3 className={styles.sectionHeading} style={{ color: '#4caf50', marginBottom: '0.8rem' }}>📅 Scheduled Telehealth Sessions</h3>
+        <div className={styles.panelBox} style={{ marginTop: '1.5rem' }}>
+          <h3 className={styles.sectionHeading} style={{ color: 'var(--ok)', marginBottom: '0.8rem' }}>📅 Scheduled Telehealth Sessions</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
             {appointments.map(apt => (
-              <div key={apt.id} style={{ background: '#0a0b0e', border: '1px solid #222533', padding: '0.8rem', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div key={apt.id} className={styles.innerBox} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                 <div>
-                  <div style={{ color: '#fff', fontWeight: 'bold', fontSize: '0.85rem' }}>{apt.patient}</div>
-                  <div style={{ color: '#9aa1b3', fontSize: '0.78rem' }}>Slot: {apt.slot}</div>
+                  <div style={{ color: 'var(--text-main)', fontWeight: 'bold', fontSize: '0.85rem' }}>{apt.patient}</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>Slot: {apt.slot}</div>
                 </div>
                 <button
+                  className={styles.joinBtn}
                   onClick={() => {
                     const room = `AfyaLink-Consultation-${apt.patient.replace(/\s+/g, '')}`;
                     setActiveCallRoom(room);
                   }}
-                  style={{ background: '#1565c0', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.4rem 0.7rem', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 'bold' }}
                 >
                   Join Call
                 </button>
@@ -632,30 +656,31 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
         </div>
 
+        {/* MODAL: Care Plan */}
         {selectedPatient && (
-          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-            <div style={{ background: '#12131a', border: '1px solid #2196f3', padding: '1.5rem', borderRadius: '8px', width: '480px', maxWidth: '90%' }}>
-              <h3 style={{ color: '#2196f3', marginTop: 0, fontSize: '1.1rem' }}>📋 Care Plan: {selectedPatient.name}</h3>
-              <p style={{ color: '#9aa1b3', fontSize: '0.82rem', marginBottom: '1rem' }}>ID: {selectedPatient.id} | Condition: {selectedPatient.condition}</p>
+          <div role="dialog" aria-modal="true" aria-label="Care plan" style={overlayStyle}>
+            <div style={modalCardStyle('var(--brand-link)', '480px')}>
+              <h3 style={{ color: 'var(--brand-link)', marginTop: 0, fontSize: '1.1rem' }}>📋 Care Plan: {selectedPatient.name}</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginBottom: '1rem' }}>ID: {selectedPatient.id} | Condition: {selectedPatient.condition}</p>
 
               <form onSubmit={handleSaveCarePlan}>
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>Physician Directives & Instructions</label>
+                  <label style={fieldLabelStyle}>Physician Directives & Instructions</label>
                   <textarea
                     rows="4"
                     placeholder="e.g. Maintain a low-sodium diet and record readings each morning. Contact the clinic if systolic exceeds 140 for two days."
                     value={carePlanInput}
                     onChange={(e) => setCarePlanInput(e.target.value)}
-                    style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px', fontSize: '0.85rem', resize: 'vertical' }}
+                    style={{ ...fieldStyle, fontSize: '0.85rem', resize: 'vertical' }}
                     required
                   />
                 </div>
 
                 <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
-                  <button type="submit" style={{ background: '#1565c0', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' }}>
+                  <button type="submit" style={primaryBtnStyle}>
                     Save Directive
                   </button>
-                  <button type="button" onClick={() => setSelectedPatient(null)} style={{ background: 'transparent', color: '#aaa', border: '1px solid #444', padding: '0.6rem 1.2rem', borderRadius: '4px', cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setSelectedPatient(null)} style={cancelBtnStyle}>
                     Close
                   </button>
                 </div>
@@ -664,63 +689,63 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
         )}
 
-        {/* 🆕 MODAL: Patient Reading History (Problem 1 — longitudinal tracking) */}
+        {/* MODAL: Patient Reading History */}
         {historyPatient && (
-          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-            <div style={{ background: '#12131a', border: '1px solid #6a1b9a', padding: '1.5rem', borderRadius: '8px', width: '680px', maxWidth: '92%', maxHeight: '90vh', overflowY: 'auto' }}>
-              <h3 style={{ color: '#ce93d8', marginTop: 0, marginBottom: '0.2rem' }}>📈 Reading History — {historyPatient.name}</h3>
-              <p style={{ color: '#9aa1b3', fontSize: '0.82rem', marginTop: 0 }}>
+          <div role="dialog" aria-modal="true" aria-label="Reading history" style={overlayStyle}>
+            <div style={modalCardStyle('#6a1b9a', '680px', { maxWidth: '92%', maxHeight: '90vh', overflowY: 'auto' })}>
+              <h3 style={{ color: 'var(--history-accent)', marginTop: 0, marginBottom: '0.2rem' }}>📈 Reading History — {historyPatient.name}</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginTop: 0 }}>
                 {historyPatient.condition} · plotting {historyCfg.label} ({historyCfg.unit})
               </p>
 
               {historyValues.length === 0 ? (
-                <p style={{ color: '#9aa1b3', fontSize: '0.85rem' }}>No {historyCfg.label} readings recorded for this patient yet.</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No {historyCfg.label} readings recorded for this patient yet.</p>
               ) : (
                 <>
-                  <div style={{ display: 'flex', gap: '0.8rem', marginBottom: '0.8rem' }}>
+                  <div style={{ display: 'flex', gap: '0.8rem', marginBottom: '0.8rem', flexWrap: 'wrap' }}>
                     {[
                       { label: 'Readings', value: historyValues.length },
                       { label: 'Average', value: historyAvg },
                       { label: historyCfg.direction === 'below' ? 'Lowest' : 'Peak', value: historyExtreme },
                       { label: 'Abnormal readings', value: historyAbnormal },
                     ].map((stat) => (
-                      <div key={stat.label} style={{ flex: 1, background: '#0a0b0e', border: '1px solid #222533', borderRadius: '6px', padding: '0.6rem' }}>
-                        <div style={{ color: '#9aa1b3', fontSize: '0.7rem', textTransform: 'uppercase' }}>{stat.label}</div>
-                        <div style={{ color: '#fff', fontSize: '1.2rem', fontWeight: 'bold' }}>{stat.value}</div>
+                      <div key={stat.label} style={{ flex: '1 1 110px', background: 'var(--inner-bg)', border: '1px solid var(--inner-border)', borderRadius: '6px', padding: '0.6rem' }}>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '0.7rem', textTransform: 'uppercase' }}>{stat.label}</div>
+                        <div style={{ color: 'var(--text-main)', fontSize: '1.2rem', fontWeight: 'bold' }}>{stat.value}</div>
                       </div>
                     ))}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: '170px', borderLeft: '2px solid #444', borderBottom: '2px solid #444', padding: '0 0.5rem', marginTop: '0.5rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: '170px', borderLeft: '2px solid var(--axis)', borderBottom: '2px solid var(--axis)', padding: '0 0.5rem', marginTop: '0.5rem' }}>
                     {historySeries.map((item) => (
                       <div key={item.id} title={item.full} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%', flex: 1 }}>
-                        <span style={{ fontSize: '0.72rem', color: '#fff', fontWeight: 'bold', marginBottom: '0.25rem' }}>{item.value}</span>
-                        <div style={{ width: '24px', height: `${Math.min(92, (item.value / historyCfg.scaleMax) * 100)}%`, background: item.abnormal ? '#ffb300' : '#2196f3', borderRadius: '3px 3px 0 0' }} />
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-main)', fontWeight: 'bold', marginBottom: '0.25rem' }}>{item.value}</span>
+                        <div style={{ width: '24px', height: `${Math.min(92, (item.value / historyCfg.scaleMax) * 100)}%`, background: item.abnormal ? '#ffb300' : 'var(--bar)', borderRadius: '3px 3px 0 0' }} />
                       </div>
                     ))}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-around', padding: '0.3rem 0.5rem 0', marginBottom: '0.8rem' }}>
                     {historySeries.map((item) => (
-                      <div key={item.id} style={{ flex: 1, textAlign: 'center', color: '#9aa1b3', fontSize: '0.65rem', lineHeight: 1.3 }}>
+                      <div key={item.id} style={{ flex: 1, textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.65rem', lineHeight: 1.3 }}>
                         {item.label}<br />{item.time}
                       </div>
                     ))}
                   </div>
-                  <div style={{ background: 'rgba(239, 68, 68, 0.05)', border: '1px dashed #ef4444', borderRadius: '6px', color: '#ef4444', fontWeight: 'bold', fontSize: '0.8rem', padding: '0.6rem', marginBottom: '1rem' }}>
+                  <div style={{ background: 'var(--danger-bg)', border: '1px dashed var(--danger-border)', borderRadius: '6px', color: 'var(--danger-text)', fontWeight: 'bold', fontSize: '0.8rem', padding: '0.6rem', marginBottom: '1rem' }}>
                     🎯 {historyCfg.thresholdText}
                   </div>
                 </>
               )}
 
-              <h4 style={{ color: '#aaa', fontSize: '0.8rem', textTransform: 'uppercase', margin: '0 0 0.5rem 0' }}>All recorded readings (newest first)</h4>
+              <h4 style={{ color: 'var(--text-muted)', fontSize: '0.8rem', textTransform: 'uppercase', margin: '0 0 0.5rem 0' }}>All recorded readings (newest first)</h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '220px', overflowY: 'auto' }}>
                 {historyRecords.length === 0 ? (
-                  <p style={{ color: '#9aa1b3', fontSize: '0.82rem' }}>No readings yet.</p>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>No readings yet.</p>
                 ) : (
                   historyRecords.slice(0, 25).map((r) => (
-                    <div key={r._id} style={{ background: '#0a0b0e', border: '1px solid #222533', borderRadius: '6px', padding: '0.5rem 0.7rem', fontSize: '0.78rem' }}>
-                      <div style={{ color: '#fff', fontWeight: 'bold' }}>{formatReading(r)}</div>
-                      <div style={{ color: '#9aa1b3' }}>
+                    <div key={r._id} style={{ background: 'var(--inner-bg)', border: '1px solid var(--inner-border)', borderRadius: '6px', padding: '0.5rem 0.7rem', fontSize: '0.78rem' }}>
+                      <div style={{ color: 'var(--text-main)', fontWeight: 'bold' }}>{formatReading(r)}</div>
+                      <div style={{ color: 'var(--text-muted)' }}>
                         {new Date(r.recordedAt || r.createdAt).toLocaleString()}
                         {' · '}Dose: {r.medicationTaken === false ? 'Missed' : 'Taken'}
                         {r.symptomNotes ? ` · "${r.symptomNotes}"` : ''}
@@ -731,7 +756,7 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
               </div>
 
               <div style={{ textAlign: 'right', marginTop: '1rem' }}>
-                <button onClick={() => setHistoryPatient(null)} style={{ background: 'transparent', color: '#aaa', border: '1px solid #444', padding: '0.5rem 1rem', borderRadius: '4px', cursor: 'pointer' }}>
+                <button onClick={() => setHistoryPatient(null)} style={{ ...cancelBtnStyle, padding: '0.5rem 1rem' }}>
                   Close
                 </button>
               </div>
@@ -739,73 +764,73 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
         )}
 
-        {/* 🆕 MODAL: Prescribe Medication */}
+        {/* MODAL: Prescribe Medication */}
         {showPrescribeModal && prescribeTarget && (
-          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-            <div style={{ background: '#12131a', border: '1px solid #4caf50', padding: '1.5rem', borderRadius: '8px', width: '440px', maxWidth: '90%' }}>
-              <h3 style={{ color: '#4caf50', marginTop: 0 }}>💊 Prescribe Medication</h3>
-              <p style={{ color: '#9aa1b3', fontSize: '0.82rem', marginBottom: '1rem' }}>
-                For: <strong style={{ color: '#fff' }}>{prescribeTarget.name}</strong>
+          <div role="dialog" aria-modal="true" aria-label="Prescribe medication" style={overlayStyle}>
+            <div style={modalCardStyle('var(--ok)', '440px')}>
+              <h3 style={{ color: 'var(--ok)', marginTop: 0 }}>💊 Prescribe Medication</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginBottom: '1rem' }}>
+                For: <strong style={{ color: 'var(--text-main)' }}>{prescribeTarget.name}</strong>
               </p>
 
               <form onSubmit={handlePrescribeSubmit}>
                 <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>Medication Name</label>
+                  <label style={fieldLabelStyle}>Medication Name</label>
                   <input
                     type="text"
                     placeholder="e.g. Amlodipine"
                     value={prescribeName}
                     onChange={(e) => setPrescribeName(e.target.value)}
                     required
-                    style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }}
+                    style={fieldStyle}
                   />
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem', marginBottom: '1rem' }}>
                   <div>
-                    <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>Dosage</label>
+                    <label style={fieldLabelStyle}>Dosage</label>
                     <input
                       type="text"
                       placeholder="e.g. 5mg"
                       value={prescribeDosage}
                       onChange={(e) => setPrescribeDosage(e.target.value)}
                       required
-                      style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }}
+                      style={fieldStyle}
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>Frequency (display label)</label>
+                    <label style={fieldLabelStyle}>Frequency (display label)</label>
                     <input
                       type="text"
                       placeholder="e.g. Once Daily (Morning)"
                       value={prescribeFrequency}
                       onChange={(e) => setPrescribeFrequency(e.target.value)}
                       required
-                      style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }}
+                      style={fieldStyle}
                     />
                   </div>
                 </div>
 
                 <div style={{ marginBottom: '1.2rem' }}>
-                  <label style={{ display: 'block', color: '#aaa', fontSize: '0.8rem', marginBottom: '0.4rem' }}>Dose Times (24hr, comma-separated)</label>
+                  <label style={fieldLabelStyle}>Dose Times (24hr, comma-separated)</label>
                   <input
                     type="text"
                     placeholder="e.g. 08:00, 20:00"
                     value={prescribeTimes}
                     onChange={(e) => setPrescribeTimes(e.target.value)}
                     required
-                    style={{ width: '100%', background: '#0a0b0e', border: '1px solid #333', color: '#fff', padding: '0.6rem', borderRadius: '4px' }}
+                    style={fieldStyle}
                   />
-                  <p style={{ color: '#8f95a3', fontSize: '0.72rem', marginTop: '0.4rem', marginBottom: 0 }}>
+                  <p style={{ color: 'var(--text-subtle)', fontSize: '0.72rem', marginTop: '0.4rem', marginBottom: 0 }}>
                     The reminder system checks every 15 minutes and sends an SMS to the patient at each time listed.
                   </p>
                 </div>
 
                 <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
-                  <button type="submit" style={{ background: '#2e7d32', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '4px', fontWeight: 'bold', cursor: 'pointer' }}>
+                  <button type="submit" style={{ ...primaryBtnStyle, background: '#2e7d32' }}>
                     Save Prescription
                   </button>
-                  <button type="button" onClick={() => setShowPrescribeModal(false)} style={{ background: 'transparent', color: '#aaa', border: '1px solid #444', padding: '0.6rem 1.2rem', borderRadius: '4px', cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setShowPrescribeModal(false)} style={cancelBtnStyle}>
                     Cancel
                   </button>
                 </div>
@@ -814,12 +839,13 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
         )}
 
+        {/* Telehealth video overlay */}
         {activeCallRoom && (
-          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.92)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 2000 }}>
-            <div style={{ width: '90%', height: '85%', background: '#12131a', border: '1px solid #2196f3', borderRadius: '8px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+          <div role="dialog" aria-modal="true" aria-label="Telehealth session" style={{ ...overlayStyle, background: 'var(--overlay-strong)', flexDirection: 'column', zIndex: 2000 }}>
+            <div style={{ width: '90%', height: '85%', background: 'var(--modal-bg)', border: '1px solid var(--brand-link)', borderRadius: '8px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
 
-              <div style={{ padding: '0.8rem 1.2rem', background: '#0a0b0e', borderBottom: '1px solid #222533', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: '#00e5ff', fontWeight: 'bold', fontSize: '0.9rem' }}>
+              <div style={{ padding: '0.8rem 1.2rem', background: 'var(--inner-bg)', borderBottom: '1px solid var(--inner-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ color: 'var(--accent-cyan)', fontWeight: 'bold', fontSize: '0.9rem' }}>
                   🎥 Active Telehealth Bridge: {activeCallRoom}
                 </span>
                 <button

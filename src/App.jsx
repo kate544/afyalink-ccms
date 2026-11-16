@@ -6,6 +6,7 @@ import AdminDashboard from './Components/AdminDashboard/AdminDashboard'; // 🆕
 import { applySavedTextSize } from './Components/TextSizeControl/TextSizeControl';
 import ToastHost from './Components/ToastHost/ToastHost';
 import { LanguageProvider } from './i18n/LanguageContext';
+import Footer from './Components/Footer/Footer'; // 🆕 Added Footer import
 
 // Apply the saved text size before the first paint (also covers the login screen).
 applySavedTextSize();
@@ -95,6 +96,11 @@ export default function App() {
     setSession(null);
   };
 
+  const handleFooterNavigate = (page) => {
+    // TODO: replace with real routing / modals for these pages
+    console.log(`Footer navigate: ${page}`);
+  };
+
   // The doctor/admin dashboards are English-only, so the language provider reports
   // English whenever they are shown. The patient's saved choice is kept.
   const forceEnglish = !!session && session.role !== 'patient';
@@ -102,11 +108,11 @@ export default function App() {
   return (
     <LanguageProvider forceEnglish={forceEnglish}>
       <ToastHost />
-      {!session ? (
-        <Login onLoginSuccess={handleLoginSuccess} />
-      ) : (
-        <div>
-          {session.role === 'patient' ? (
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ flex: 1 }}>
+          {!session ? (
+            <Login onLoginSuccess={handleLoginSuccess} />
+          ) : session.role === 'patient' ? (
             <PatientDashboard
               userEmail={session.email}
               userName={session.name}
@@ -125,7 +131,12 @@ export default function App() {
             />
           )}
         </div>
-      )}
+
+        {/* Shown on every screen (login + all dashboards) */}
+        <div style={{ width: '100%', maxWidth: '1200px', margin: '0 auto', padding: '0 1rem 1rem', boxSizing: 'border-box' }}>
+          <Footer onNavigate={handleFooterNavigate} />
+        </div>
+      </div>
     </LanguageProvider>
   );
 }

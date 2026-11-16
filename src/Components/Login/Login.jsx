@@ -110,7 +110,7 @@ export default function Login({ onLoginSuccess }) {
             >
               {t('login.tabDoctor')}
             </button>
-            {/* 🆕 Added Admin Tab */}
+            {/* Admin Tab */}
             <button
               type="button"
               aria-pressed={role === 'admin'}

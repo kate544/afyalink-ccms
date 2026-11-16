@@ -1,51 +1,248 @@
-/* Core Structural Wrap */
+/* ============================================================
+   Page shell + theme variables (dark is the default)
+   ============================================================ */
 .pageWrapper {
+  /* ---- Dark palette ---- */
+  --page-tint: linear-gradient(rgba(13, 14, 18, 0.45), rgba(13, 14, 18, 0.5));
+  --glass: rgba(8, 10, 16, 0.7);
+  --panel: rgba(20, 22, 29, 0.82);
+  --panel-border: #23262f;
+  --panel-blur: blur(8px);
+  --panel-shadow: none;
+  --divider: #23262f;
+  --inner-bg: #0a0b0e;
+  --inner-border: #222533;
+  --row-bg: rgba(255, 255, 255, 0.03);
+  --modal-bg: #12131a;
+  --overlay: rgba(0, 0, 0, 0.85);
+  --overlay-strong: rgba(0, 0, 0, 0.92);
+  --field-bg: #0a0b0e;
+  --field-border: #333333;
+  --cancel-text: #aaaaaa;
+  --cancel-border: #444444;
+
+  --text-main: #ffffff;
+  --text-body: #d0d5dd;
+  --text-muted: #9aa1b3;
+  --text-subtle: #8f95a3;
+  --placeholder: #8a91a5;
+
+  --brand: #2196f3;
+  --brand-link: #2196f3;
+  --brand-soft: #64b5f6;
+  --accent: #2196f3;
+  --accent-cyan: #00e5ff;
+  --ok: #4caf50;
+  --ok-bg: rgba(76, 175, 80, 0.1);
+  --warn-text: #ffb300;
+  --pending: #ff9800;
+  --danger-text: #ff5c5c;
+  --danger-bg: rgba(239, 68, 68, 0.05);
+  --danger-border: #ef4444;
+  --axis: #ffffff;
+  --bar: #2196f3;
+
+  --btn-secondary-bg: #12131a;
+  --btn-secondary-border: #33384f;
+  --btn-alt-bg: #ffffff;
+  --btn-alt-text: #12131a;
+  --btn-alt-border: transparent;
+  --btn-disabled-bg: #33384f;
+  --btn-disabled-text: #ffffff;
+
+  /* Hover colours and inner glows */
+  --hover-soft-bg: rgba(33, 150, 243, 0.18);
+  --hover-soft-glow: rgba(33, 150, 243, 0.55);
+  --hover-neutral-bg: rgba(255, 255, 255, 0.08);
+  --hover-neutral-glow: rgba(255, 255, 255, 0.2);
+  --ok-bg-strong: rgba(76, 175, 80, 0.25);
+  --ok-glow: rgba(76, 175, 80, 0.55);
+  --danger-bg-strong: rgba(255, 92, 92, 0.18);
+  --danger-glow: rgba(255, 92, 92, 0.5);
+
+  --controls-bg: transparent;
+  --controls-pad: 0;
+
+  color-scheme: dark;
+  color: var(--text-main);
+
   min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
   font-family: system-ui, sans-serif;
-  padding: 2rem 1rem;
-  transition: background-color 0.3s ease;
   box-sizing: border-box;
-  
-  /* Eye-catching abstract medical tech background image network */
-  background-image: 
-    linear-gradient(rgba(13, 14, 18, 0.8), rgba(13, 14, 18, 0.85)), 
+  transition: background-color 0.3s ease;
+
+  background-image:
+    var(--page-tint),
     url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=2000&q=80');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
 }
 
-/* Update dashboard container to look sleek on top of the image */
+/* ---- Light palette ---- */
+:global([data-theme='light']) .pageWrapper {
+  --page-tint: linear-gradient(rgba(238, 242, 248, 0.82), rgba(238, 242, 248, 0.86));
+  --glass: rgba(255, 255, 255, 0.4);
+  --panel: rgba(255, 255, 255, 0.9);
+  --panel-border: #d5dae6;
+  --panel-shadow: 0 4px 14px rgba(15, 30, 70, 0.08);
+  --divider: #cdd3e0;
+  --inner-bg: #f3f6fb;
+  --inner-border: #dbe1ee;
+  --row-bg: rgba(15, 30, 70, 0.04);
+  --modal-bg: #ffffff;
+  --overlay: rgba(15, 23, 42, 0.55);
+  --overlay-strong: rgba(15, 23, 42, 0.78);
+  --field-bg: #f1f4f9;
+  --field-border: #c5ccdc;
+  --cancel-text: #4a5266;
+  --cancel-border: #aab2c5;
+
+  --text-main: #141824;
+  --text-body: #2c3446;
+  --text-muted: #4a5266;
+  --text-subtle: #5d657a;
+  --placeholder: #5d657a;
+
+  --brand: #1565c0;
+  --brand-link: #1565c0;
+  --brand-soft: #1565c0;
+  --accent: #1565c0;
+  --accent-cyan: #006b7d;
+  --ok: #2e7d32;
+  --ok-bg: rgba(46, 125, 50, 0.1);
+  --warn-text: #9a5b00;
+  --pending: #b34700;
+  --danger-text: #c62828;
+  --danger-bg: rgba(198, 40, 40, 0.06);
+  --danger-border: #c62828;
+  --axis: #3a4256;
+  --bar: #1976d2;
+
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-border: #c5ccdc;
+  --btn-alt-bg: #ffffff;
+  --btn-alt-text: #141824;
+  --btn-alt-border: #c5ccdc;
+  --btn-disabled-bg: #dfe4ee;
+  --btn-disabled-text: #4a5266;
+
+  --hover-soft-bg: #e3f0fd;
+  --hover-soft-glow: rgba(21, 101, 192, 0.35);
+  --hover-neutral-bg: rgba(15, 30, 70, 0.07);
+  --hover-neutral-glow: rgba(15, 30, 70, 0.18);
+  --ok-bg-strong: rgba(46, 125, 50, 0.2);
+  --ok-glow: rgba(46, 125, 50, 0.45);
+  --danger-bg-strong: rgba(198, 40, 40, 0.12);
+  --danger-glow: rgba(198, 40, 40, 0.4);
+
+  /* Keeps the language / text-size buttons (white text) readable */
+  --controls-bg: #0d1b3a;
+  --controls-pad: 0.45rem 0.7rem;
+
+  color-scheme: light;
+}
+
+/* ---- High contrast: always black and white, in either theme ---- */
+.pageWrapper.highContrastTheme {
+  --page-tint: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6));
+  --glass: #000000;
+  --panel: #000000;
+  --panel-border: #ffffff;
+  --panel-blur: none;
+  --panel-shadow: none;
+  --divider: #ffffff;
+  --inner-bg: #000000;
+  --inner-border: #ffffff;
+  --row-bg: rgba(255, 255, 255, 0.08);
+  --modal-bg: #000000;
+  --overlay: rgba(0, 0, 0, 0.92);
+  --overlay-strong: rgba(0, 0, 0, 0.95);
+  --field-bg: #000000;
+  --field-border: #ffffff;
+  --cancel-text: #ffffff;
+  --cancel-border: #ffffff;
+
+  --text-main: #ffffff;
+  --text-body: #ffffff;
+  --text-muted: #e0e0e0;
+  --text-subtle: #d0d0d0;
+  --placeholder: #c8c8c8;
+
+  --brand: #2196f3;
+  --brand-link: #2196f3;
+  --brand-soft: #64b5f6;
+  --accent: #1565c0;
+  --accent-cyan: #00e5ff;
+  --ok: #4caf50;
+  --ok-bg: rgba(76, 175, 80, 0.1);
+  --warn-text: #ffb300;
+  --pending: #ff9800;
+  --danger-text: #ff5c5c;
+  --danger-bg: rgba(239, 68, 68, 0.05);
+  --danger-border: #ef4444;
+  --axis: #ffffff;
+  --bar: #2196f3;
+
+  --btn-secondary-bg: #000000;
+  --btn-secondary-border: #ffffff;
+  --btn-alt-bg: #ffffff;
+  --btn-alt-text: #000000;
+  --btn-alt-border: #ffffff;
+  --btn-disabled-bg: #33384f;
+  --btn-disabled-text: #ffffff;
+
+  --controls-bg: transparent;
+  --controls-pad: 0;
+
+  color-scheme: dark;
+}
+
+.pageWrapper input::placeholder,
+.pageWrapper textarea::placeholder {
+  color: var(--placeholder);
+}
+
+/* ============================================================
+   Dashboard container: fills the whole screen
+   ============================================================ */
 .dashboardContainer {
+  position: relative;
+  isolation: isolate;
   width: 100%;
-  max-width: 960px;
-  padding: 2rem;
-  border-radius: 16px;
-  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.9);
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: clamp(1rem, 2.5vw, 2.25rem) max(clamp(1rem, 4vw, 4rem), calc((100% - 1700px) / 2));
   transition: all 0.3s ease;
-  backdrop-filter: blur(8px); /* Gives it a premium glass finish against the image */
 }
 
-/* --- Theme State Variants --- */
+/* Glass layer lives on a pseudo-element so pop-ups can still cover the screen */
+.dashboardContainer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--glass);
+  backdrop-filter: blur(6px);
+}
+
 .highContrastTheme .dashboardContainer {
-  background-color: #000000; /* Pure black layout stability */
-  border: 4px solid #ffffff; /* Ultra bold threshold boundary line */
+  border: 4px solid #ffffff;
 }
 
-.standardTheme .dashboardContainer {
-  background-color: rgba(13, 14, 18, 0.95); /* Subtle transparency to let the image hint through */
-  border: 2px solid #23262f;
+.highContrastTheme .dashboardContainer::before {
+  backdrop-filter: none;
 }
 
-/* Header Area styling */
+/* ============================================================
+   Header
+   ============================================================ */
 .headerBlock {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 2px solid #23262f;
+  border-bottom: 2px solid var(--divider);
   padding-bottom: 1.5rem;
   margin-bottom: 1.5rem;
 }
@@ -53,44 +250,54 @@
 .title {
   font-size: 2.25rem;
   font-weight: 900;
-  color: #2196f3;
+  color: var(--brand);
   margin: 0;
   letter-spacing: -1px;
 }
 
 .subtitle {
   margin: 0.25rem 0 0 0;
-  color: #9aa1b3; /* was #777e90 — raised for extra contrast margin */
+  color: var(--text-muted);
   font-size: 0.95rem;
 }
 
-/* Interactive Badge Button */
-.contrastBadge {
-  padding: 0.5rem 1rem;
-  background: rgba(76, 175, 80, 0.1);
-  border: 2px solid #4caf50;
-  color: #4caf50;
-  font-weight: bold;
-  border-radius: 8px;
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
+/* Language + text size sit together; in light mode they get a navy bar */
+.controlsGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--controls-bg);
+  padding: var(--controls-pad);
+  border-radius: 10px;
 }
 
-.contrastBadge:hover {
+/* Hover glow for the language and text-size buttons (skips the selected one) */
+.controlsGroup button {
+  transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.15s ease;
+}
+
+.controlsGroup button:hover:not([aria-pressed='true']) {
+  background: rgba(33, 150, 243, 0.3);
+  box-shadow: inset 0 0 12px rgba(100, 181, 246, 0.6);
   transform: translateY(-1px);
 }
 
-/* Profile Row Block */
+/* ============================================================
+   Profile row
+   ============================================================ */
 .userRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #14161d;
+  gap: 1rem;
+  background: var(--panel);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: var(--panel-shadow);
   padding: 1rem 1.5rem;
   border-radius: 12px;
-  border: 1px solid #23262f;
-  margin-bottom: 2rem;
+  border: 1px solid var(--panel-border);
+  margin-bottom: 1.5rem;
 }
 
 .profileMeta {
@@ -102,9 +309,10 @@
 .avatar {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: #2196f3;
-  color: #fff;
+  background: var(--accent);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -114,109 +322,128 @@
 .profileName {
   font-weight: 800;
   font-size: 1.1rem;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .profileId {
   font-size: 0.8rem;
-  color: #9aa1b3; /* was #777e90 */
+  color: var(--text-muted);
 }
 
-.logoutBtn {
-  background: transparent;
-  border: 2px solid #ef4444;
-  color: #ef4444;
-  padding: 0.5rem 1rem;
-  font-weight: bold;
-  border-radius: 6px;
-  cursor: pointer;
+.conditionHighlight {
+  color: var(--brand-soft);
+  font-weight: 600;
 }
 
-/* Multi-Column Layout Grid execution */
+/* ============================================================
+   Main grid
+   ============================================================ */
 .dashboardGrid {
   display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 2rem;
-  margin-bottom: 2rem;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+  align-items: start;
+  margin-bottom: 1.5rem;
 }
 
-@media (max-width: 768px) {
-  .dashboardGrid { grid-template-columns: 1fr; }
+/* A long dose list scrolls inside its own card */
+.dashboardGrid > div:first-child > .metricCard:last-child {
+  max-height: min(55vh, 520px);
+  overflow-y: auto;
+}
+
+.dashboardGrid > div:last-child {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.dashboardGrid > div:last-child > .chartContainer {
+  margin-top: 0 !important;
+}
+
+@media (min-width: 1500px) {
+  .dashboardGrid > div:last-child {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 900px) {
+  .dashboardGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .title { font-size: 1.75rem; }
+
+  .userRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .sectionHeading {
   margin: 0 0 1rem 0;
   font-size: 1rem;
   text-transform: uppercase;
-  color: #9aa1b3; /* was #777e90 */
+  color: var(--text-muted);
   letter-spacing: 1px;
 }
 
-.metricCard {
+/* ============================================================
+   Panels: metric cards, chart, care plan
+   ============================================================ */
+.metricCard,
+.chartContainer {
+  background: var(--panel);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: var(--panel-shadow);
+  border: 2px solid var(--panel-border);
   border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.metricCard {
   padding: 1.25rem;
   margin-bottom: 1rem;
-  transition: all 0.3s ease;
-  color: #4caf50;
+  color: var(--ok);
 }
 
-.highContrastTheme .metricCard {
-  background: #000000;
-  border: 2px solid #ffffff;
-}
-
-.standardTheme .metricCard {
-  background: #14161d;
-  border: 2px solid #23262f;
+.chartContainer {
+  padding: 2rem 1.5rem 1.5rem 1.5rem;
 }
 
 .cardLabel {
   font-size: 0.8rem;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .cardValue {
   font-size: 2rem;
   font-weight: 900;
   margin: 0.5rem 0;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
-.unit { font-size: 0.9rem; color: #9ca3af; margin-left: 0.25rem; }
-.statusGood { color: #4caf50; font-weight: bold; font-size: 0.85rem; }
-.statusBad { color: #ffb300; font-weight: bold; font-size: 0.85rem; }
+.unit { font-size: 0.9rem; color: var(--text-muted); margin-left: 0.25rem; }
+.statusGood { color: var(--ok); font-weight: bold; font-size: 0.85rem; }
+.statusBad { color: var(--warn-text); font-weight: bold; font-size: 0.85rem; }
+.statusSpike { color: var(--warn-text); font-weight: bold; font-size: 0.85rem; }
 
-/* 🔧 This class is used by the dashboard for "Low" and "Elevated" warnings
-   but was never defined, so those warnings had no colour and were nearly
-   invisible against the dark card. */
-.statusSpike { color: #ffb300; font-weight: bold; font-size: 0.85rem; }
-
-/* Dynamic Graph Framework */
-.chartContainer {
-  border-radius: 12px;
-  padding: 2rem 1.5rem 1.5rem 1.5rem;
-  transition: all 0.3s ease;
-}
-
-.highContrastTheme .chartContainer {
-  background: #000000;
-  border: 2px solid #ffffff;
-}
-
-.standardTheme .chartContainer {
-  background: #14161d;
-  border: 2px solid #23262f;
-}
-
+/* ============================================================
+   Chart
+   ============================================================ */
 .chartTrack {
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
-  height: 200px;
-  border-left: 2px solid #ffffff;
-  border-bottom: 2px solid #ffffff;
+  height: clamp(200px, 30vh, 320px);
+  border-left: 2px solid var(--axis);
+  border-bottom: 2px solid var(--axis);
   padding: 0 1rem;
-  overflow: visible; /* Prevents container rendering clips */
+  overflow: visible;
 }
 
 .barWrapper {
@@ -224,76 +451,313 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  height: 100%; /* Ensures the wrapper fills the chart height scale */
-  justify-content: flex-end; /* Pushes the bar to anchor to the baseline */
+  height: 100%;
+  justify-content: flex-end;
   position: relative;
 }
 
 .bar {
-  width: 36px;
-  min-width: 30px; /* Guarantees the bar cannot shrink to 0px width */
-  background: #2196f3;
+  width: clamp(30px, 4vw, 56px);
+  min-width: 30px;
+  background: var(--bar);
   border-radius: 4px 4px 0 0;
   transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  display: block; /* Guarantees block layout rendering behavior */
+  display: block;
 }
 
-/* Add clear high-contrast outlines for accessibility mode */
 .highContrastTheme .bar {
   border: 2px solid #ffffff;
-  background: #2196f3;
 }
 
-.barSpike { 
-  background: #ffb300 !important; 
-  box-shadow: 0 0 12px rgba(255,179,0,0.6); 
+.barSpike {
+  background: #ffb300 !important;
+  box-shadow: 0 0 12px rgba(255, 179, 0, 0.6);
 }
 
 .highContrastTheme .barSpike {
-  background: #ffb300 !important;
   border: 2px solid #ffffff;
 }
 
-.barValue { 
-  font-size: 0.8rem; 
-  font-weight: bold; 
-  margin-bottom: 0.5rem; 
-  color: #ffffff; 
+.barValue {
+  font-size: 0.8rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+  color: var(--text-main);
   z-index: 2;
 }
 
-.barDay { 
-  margin-top: 0.75rem; 
-  color: #9ca3af; 
-  font-weight: bold; 
+.barDay {
+  margin-top: 0.75rem;
+  color: var(--text-muted);
+  font-weight: bold;
 }
 
 .targetLine {
   margin-top: 1.5rem;
   padding: 0.75rem;
-  background: rgba(239, 68, 68, 0.05);
-  border: 1px dashed #ef4444;
+  background: var(--danger-bg);
+  border: 1px dashed var(--danger-border);
   border-radius: 6px;
-  color: #ef4444;
+  color: var(--danger-text);
   font-weight: bold;
   font-size: 0.85rem;
 }
 
-/* Action Center */
-.actionTray { display: flex; gap: 1rem; }
-.btnPrimary, .btnSecondary {
-  flex: 1; padding: 1.1rem; font-weight: bold; text-transform: uppercase; border-radius: 8px; cursor: pointer; min-height: 50px;
-}
-.btnPrimary { background: #1565c0; color: white; border: none; border-bottom: 4px solid #0d47a1; } /* was #2196f3 */
-.btnSecondary { background: transparent; color: white; border: 2px solid #23262f; }
+/* ============================================================
+   BUTTONS: hover = new background colour + glow inside the button
+   ============================================================ */
 
-/* Interactive Overlays (Modal Window) */
-.modalOverlay {
-  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 999;
+/* Base style shared by every button */
+.btn {
+  font-family: inherit;
+  font-weight: bold;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.25s ease,
+    transform 0.15s ease;
 }
-.modalBody { background: #14161d; border: 2px solid #23262f; width: 380px; padding: 2rem; border-radius: 12px; }
-.modalTitle { margin: 0 0 1.5rem 0; color: #2196f3; font-size: 1.5rem; }
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn:focus-visible,
+.contrastBadge:focus-visible,
+.logoutBtn:focus-visible {
+  outline: 2px solid var(--brand-link);
+  outline-offset: 2px;
+}
+
+/* Sizes */
+.btnSm {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.75rem;
+}
+
+.btnLg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.85rem 1rem;
+  font-size: 0.82rem;
+}
+
+.btnFull {
+  width: 100%;
+}
+
+/* Blue (primary actions) */
+.btnBlue {
+  background: #1565c0;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(33, 150, 243, 0.25);
+}
+
+.btnBlue:hover:not(:disabled) {
+  background: #1e88e5;
+  box-shadow:
+    inset 0 0 16px rgba(255, 255, 255, 0.4),
+    0 0 14px rgba(33, 150, 243, 0.55);
+}
+
+/* Soft (secondary actions) */
+.btnSoft {
+  background: var(--btn-secondary-bg);
+  color: var(--text-main);
+  border-color: var(--btn-secondary-border);
+}
+
+.btnSoft:hover:not(:disabled) {
+  background: var(--hover-soft-bg);
+  border-color: var(--brand-link);
+  box-shadow:
+    inset 0 0 16px var(--hover-soft-glow),
+    0 0 12px var(--hover-soft-glow);
+}
+
+/* Outline (blue text and border) */
+.btnOutline {
+  background: var(--btn-secondary-bg);
+  color: var(--brand-link);
+  border-color: var(--brand-link);
+}
+
+.btnOutline:hover:not(:disabled) {
+  background: var(--hover-soft-bg);
+  box-shadow:
+    inset 0 0 16px var(--hover-soft-glow),
+    0 0 12px var(--hover-soft-glow);
+}
+
+/* Light (white button, e.g. Pay Consultation Fee) turns mint green */
+.btnLight {
+  background: var(--btn-alt-bg);
+  color: var(--btn-alt-text);
+  border-color: var(--btn-alt-border);
+}
+
+.btnLight:hover:not(:disabled) {
+  background: #e6f4ea;
+  color: #14401a;
+  border-color: #2e7d32;
+  box-shadow:
+    inset 0 0 16px rgba(46, 125, 50, 0.45),
+    0 0 12px rgba(46, 125, 50, 0.4);
+}
+
+/* Red (SOS, end call) */
+.btnSos,
+.btnRed {
+  background: #c62828;
+  color: #ffffff;
+}
+
+.btnSos {
+  box-shadow: 0 0 10px rgba(255, 23, 68, 0.4);
+}
+
+.btnSos:hover:not(:disabled),
+.btnRed:hover:not(:disabled) {
+  background: #e53935;
+  box-shadow:
+    inset 0 0 16px rgba(255, 255, 255, 0.4),
+    0 0 14px rgba(255, 82, 82, 0.7);
+}
+
+/* Green (M-Pesa) */
+.btnGreen {
+  background: #1b5e20;
+  color: #ffffff;
+}
+
+.btnGreen:hover:not(:disabled) {
+  background: #2e7d32;
+  box-shadow:
+    inset 0 0 16px rgba(255, 255, 255, 0.4),
+    0 0 14px rgba(76, 175, 80, 0.6);
+}
+
+/* Cyan (Paystack) */
+.btnCyan {
+  background: #00c3f7;
+  color: #000000;
+}
+
+.btnCyan:hover:not(:disabled) {
+  background: #5ad8ff;
+  box-shadow:
+    inset 0 0 16px rgba(255, 255, 255, 0.65),
+    0 0 14px rgba(0, 195, 247, 0.55);
+}
+
+/* Cancel / Close */
+.btnCancel {
+  background: transparent;
+  color: var(--cancel-text);
+  border-color: var(--cancel-border);
+}
+
+.btnCancel:hover:not(:disabled) {
+  background: var(--hover-neutral-bg);
+  color: var(--text-main);
+  box-shadow: inset 0 0 14px var(--hover-neutral-glow);
+}
+
+/* Disabled (for example a refill that is already requested) */
+.btn:disabled {
+  background: var(--btn-disabled-bg);
+  color: var(--btn-disabled-text);
+  border-color: transparent;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* Contrast mode button */
+.contrastBadge {
+  padding: 0.5rem 1rem;
+  background: var(--ok-bg);
+  border: 2px solid var(--ok);
+  color: var(--ok);
+  font-weight: bold;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.15s ease;
+}
+
+.contrastBadge:hover {
+  background: var(--ok-bg-strong);
+  box-shadow: inset 0 0 14px var(--ok-glow), 0 0 10px var(--ok-glow);
+  transform: translateY(-1px);
+}
+
+/* Sign out */
+.logoutBtn {
+  background: transparent;
+  border: 2px solid var(--danger-text);
+  color: var(--danger-text);
+  padding: 0.5rem 1rem;
+  font-weight: bold;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.15s ease;
+}
+
+.logoutBtn:hover {
+  background: var(--danger-bg-strong);
+  box-shadow: inset 0 0 14px var(--danger-glow), 0 0 10px var(--danger-glow);
+  transform: translateY(-1px);
+}
+
+/* High contrast: hover inverts to white with black text */
+.highContrastTheme .btn:hover:not(:disabled),
+.highContrastTheme .contrastBadge:hover,
+.highContrastTheme .logoutBtn:hover {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Respect "reduce motion" settings */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .contrastBadge,
+  .logoutBtn,
+  .controlsGroup button {
+    transition: none;
+  }
+
+  .btn:hover:not(:disabled),
+  .contrastBadge:hover,
+  .logoutBtn:hover,
+  .controlsGroup button:hover {
+    transform: none;
+  }
+}
+
+/* ============================================================
+   Modal classes (kept for compatibility)
+   ============================================================ */
+.modalOverlay {
+  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 999;
+}
+.modalBody { background: var(--modal-bg); border: 2px solid var(--panel-border); width: 380px; padding: 2rem; border-radius: 12px; }
+.modalTitle { margin: 0 0 1.5rem 0; color: var(--brand); font-size: 1.5rem; }
 .formGroup { margin-bottom: 1.25rem; }
-.formGroup label { display: block; font-size: 0.8rem; text-transform: uppercase; color: #9aa1b3; margin-bottom: 0.5rem; } /* was #777e90 */
-.formInput { width: 100%; padding: 0.75rem; background: #0d0e12; border: 2px solid #23262f; border-radius: 6px; color: #fff; box-sizing: border-box; }
+.formGroup label { display: block; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; }
+.formInput { width: 100%; padding: 0.75rem; background: var(--field-bg); border: 2px solid var(--field-border); border-radius: 6px; color: var(--text-main); box-sizing: border-box; }
 .modalActions { display: flex; gap: 1rem; margin-top: 1.5rem; }

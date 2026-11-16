@@ -1,0 +1,45 @@
+.group {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  background: rgba(13, 14, 18, 0.85);
+  border: 1px solid #23262f;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.option {
+  background: transparent;
+  border: none;
+  color: #c3c9d8;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.active {
+  background: #1565c0;
+  color: #ffffff;
+}
+
+/* Light theme version of the pill */
+:global([data-theme='light']) .group {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #cdd3e0;
+  box-shadow: 0 8px 20px rgba(15, 30, 70, 0.2);
+}
+
+:global([data-theme='light']) .option {
+  color: #3a4256;
+}
+
+:global([data-theme='light']) .active {
+  background: #1565c0;
+  color: #ffffff;
+}

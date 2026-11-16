@@ -1,58 +1,225 @@
-/* Core Structural Wrap with Doctor Context Medical Image */
+/* ============================================================
+   Page shell + theme variables (dark is the default)
+   ============================================================ */
 .pageWrapper {
+  /* ---- Dark palette ---- */
+  --page-tint: linear-gradient(rgba(13, 14, 18, 0.45), rgba(13, 14, 18, 0.5));
+  --glass: rgba(8, 10, 16, 0.7);
+  --panel: rgba(20, 22, 29, 0.82);
+  --panel-border: #23262f;
+  --panel-blur: blur(8px);
+  --panel-shadow: none;
+  --divider: #23262f;
+  --inner-bg: #0a0b0e;
+  --inner-border: #222533;
+  --row-bg: rgba(255, 255, 255, 0.03);
+  --modal-bg: #12131a;
+  --overlay: rgba(0, 0, 0, 0.85);
+  --overlay-strong: rgba(0, 0, 0, 0.92);
+  --field-bg: #0a0b0e;
+  --field-border: #333333;
+  --cancel-text: #aaaaaa;
+  --cancel-border: #444444;
+
+  --text-main: #ffffff;
+  --text-body: #d0d5dd;
+  --text-muted: #9aa1b3;
+  --text-subtle: #8f95a3;
+  --placeholder: #8a91a5;
+
+  --brand: #2196f3;
+  --brand-link: #2196f3;
+  --accent-cyan: #00e5ff;
+  --ok: #4caf50;
+  --ok-bg: rgba(76, 175, 80, 0.1);
+  --warn-text: #ffb300;
+  --pending: #ff9800;
+  --danger-text: #ff5c5c;
+  --danger-bg: rgba(239, 68, 68, 0.05);
+  --danger-border: #ef4444;
+  --history-accent: #ce93d8;
+
+  --sos-bg: rgba(255, 23, 68, 0.15);
+  --sos-border: #ff1744;
+  --sos-row-bg: rgba(0, 0, 0, 0.4);
+  --sos-title: #ff5c7c;
+  --missed-border: #3a1f24;
+
+  --axis: #5b6275;
+  --bar: #2196f3;
+
+  --controls-bg: transparent;
+  --controls-pad: 0;
+
+  color-scheme: dark;
+  color: var(--text-main);
+
   min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
   font-family: system-ui, sans-serif;
-  padding: 2rem 1rem;
-  transition: all 0.3s ease;
   box-sizing: border-box;
-  
-  /* High-fidelity doctor interaction context background overlay structure */
-  background-image: 
-    linear-gradient(rgba(10, 12, 18, 0.82), rgba(14, 16, 22, 0.88)), 
-    url('https://images.unsplash.com/photo-1584515901387-a7f11b22e1a5?auto=format&fit=crop&w=2000&q=80');
+  transition: background-color 0.3s ease;
+
+  /* Local photo (no internet needed) with a dark fallback colour */
+  background-color: #0d0e12;
+  background-image:
+    var(--page-tint),
+    url('/login.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
 }
 
-/* Base Dashboard Card Framework Container */
+/* ---- Light palette ---- */
+:global([data-theme='light']) .pageWrapper {
+  --page-tint: linear-gradient(rgba(238, 242, 248, 0.82), rgba(238, 242, 248, 0.86));
+  --glass: rgba(255, 255, 255, 0.4);
+  --panel: rgba(255, 255, 255, 0.9);
+  --panel-border: #d5dae6;
+  --panel-shadow: 0 4px 14px rgba(15, 30, 70, 0.08);
+  --divider: #cdd3e0;
+  --inner-bg: #f3f6fb;
+  --inner-border: #dbe1ee;
+  --row-bg: rgba(15, 30, 70, 0.04);
+  --modal-bg: #ffffff;
+  --overlay: rgba(15, 23, 42, 0.55);
+  --overlay-strong: rgba(15, 23, 42, 0.78);
+  --field-bg: #f1f4f9;
+  --field-border: #c5ccdc;
+  --cancel-text: #4a5266;
+  --cancel-border: #aab2c5;
+
+  --text-main: #141824;
+  --text-body: #2c3446;
+  --text-muted: #4a5266;
+  --text-subtle: #5d657a;
+  --placeholder: #5d657a;
+
+  --brand: #1565c0;
+  --brand-link: #1565c0;
+  --accent-cyan: #006b7d;
+  --ok: #2e7d32;
+  --ok-bg: rgba(46, 125, 50, 0.1);
+  --warn-text: #9a5b00;
+  --pending: #b34700;
+  --danger-text: #c62828;
+  --danger-bg: rgba(198, 40, 40, 0.06);
+  --danger-border: #c62828;
+  --history-accent: #6a1b9a;
+
+  --sos-bg: rgba(198, 40, 40, 0.08);
+  --sos-border: #c62828;
+  --sos-row-bg: rgba(255, 255, 255, 0.75);
+  --sos-title: #b71c1c;
+  --missed-border: #f0c9cc;
+
+  --axis: #8a93a8;
+  --bar: #1976d2;
+
+  /* Keeps the text-size buttons (white text) readable */
+  --controls-bg: #0d1b3a;
+  --controls-pad: 0.45rem 0.7rem;
+
+  color-scheme: light;
+}
+
+/* ---- High contrast: always black and white, in either theme ---- */
+.pageWrapper.highContrastTheme {
+  --page-tint: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6));
+  --glass: #000000;
+  --panel: #000000;
+  --panel-border: #ffffff;
+  --panel-blur: none;
+  --panel-shadow: none;
+  --divider: #ffffff;
+  --inner-bg: #000000;
+  --inner-border: #ffffff;
+  --row-bg: rgba(255, 255, 255, 0.08);
+  --modal-bg: #000000;
+  --overlay: rgba(0, 0, 0, 0.92);
+  --overlay-strong: rgba(0, 0, 0, 0.95);
+  --field-bg: #000000;
+  --field-border: #ffffff;
+  --cancel-text: #ffffff;
+  --cancel-border: #ffffff;
+
+  --text-main: #ffffff;
+  --text-body: #ffffff;
+  --text-muted: #e0e0e0;
+  --text-subtle: #d0d0d0;
+  --placeholder: #c8c8c8;
+
+  --brand: #2196f3;
+  --brand-link: #2196f3;
+  --accent-cyan: #00e5ff;
+  --ok: #4caf50;
+  --ok-bg: rgba(76, 175, 80, 0.1);
+  --warn-text: #ffb300;
+  --pending: #ff9800;
+  --danger-text: #ff5c5c;
+  --danger-bg: rgba(239, 68, 68, 0.05);
+  --danger-border: #ef4444;
+  --history-accent: #ce93d8;
+
+  --sos-bg: #000000;
+  --sos-border: #ff1744;
+  --sos-row-bg: #000000;
+  --sos-title: #ff5c7c;
+  --missed-border: #ffffff;
+
+  --axis: #ffffff;
+  --bar: #2196f3;
+
+  --controls-bg: transparent;
+  --controls-pad: 0;
+
+  color-scheme: dark;
+}
+
+.pageWrapper input::placeholder,
+.pageWrapper textarea::placeholder {
+  color: var(--placeholder);
+}
+
+/* ============================================================
+   Dashboard container: fills the whole screen
+   ============================================================ */
 .dashboardContainer {
+  position: relative;
+  isolation: isolate;
   width: 100%;
-  max-width: 960px;
-  padding: 2.5rem;
-  border-radius: 16px;
-  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.9);
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: clamp(1rem, 2.5vw, 2.25rem) max(clamp(1rem, 4vw, 4rem), calc((100% - 1700px) / 2));
   transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
 }
 
-/* --- High Contrast State Adaptive Theme Hooks --- */
+/* Glass layer lives on a pseudo-element so pop-ups can still cover the screen */
+.dashboardContainer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--glass);
+  backdrop-filter: blur(6px);
+}
+
 .highContrastTheme .dashboardContainer {
-  background-color: #000000 !important;
-  border: 4px solid #ffffff !important;
+  border: 4px solid #ffffff;
 }
 
-.highContrastTheme .userRow,
-.highContrastTheme .statBox,
-.highContrastTheme .patientCard {
-  background-color: #000000 !important;
-  border: 2px solid #ffffff !important;
+.highContrastTheme .dashboardContainer::before {
+  backdrop-filter: none;
 }
 
-.standardTheme .dashboardContainer {
-  background-color: rgba(18, 20, 26, 0.95);
-  border: 2px solid #23262f;
-}
-
-/* Header Area Block Styling */
+/* ============================================================
+   Header
+   ============================================================ */
 .headerBlock {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 2px solid #23262f;
+  border-bottom: 2px solid var(--divider);
   padding-bottom: 1.5rem;
   margin-bottom: 1.5rem;
 }
@@ -60,23 +227,31 @@
 .title {
   font-size: 2.25rem;
   font-weight: 900;
-  color: #2196f3;
+  color: var(--brand);
   margin: 0;
   letter-spacing: -1px;
 }
 
 .subtitle {
   margin: 0.25rem 0 0 0;
-  color: #9aa1b3; /* was #777e90 — raised to clear WCAG AA (4.5:1) */
+  color: var(--text-muted);
   font-size: 0.95rem;
 }
 
-/* Accessibility Badge Trigger Target */
+/* Text-size buttons: navy bar in light mode so the white text stays readable */
+.controlsGroup {
+  display: flex;
+  align-items: center;
+  background: var(--controls-bg);
+  padding: var(--controls-pad);
+  border-radius: 10px;
+}
+
 .contrastBadge {
   padding: 0.5rem 1rem;
-  background: rgba(76, 175, 80, 0.1);
-  border: 2px solid #4caf50;
-  color: #4caf50;
+  background: var(--ok-bg);
+  border: 2px solid var(--ok);
+  color: var(--ok);
   font-weight: bold;
   border-radius: 8px;
   font-size: 0.8rem;
@@ -88,15 +263,20 @@
   transform: translateY(-1px);
 }
 
-/* Supervisor Meta Strip Row */
+/* ============================================================
+   Profile row
+   ============================================================ */
 .userRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #181a22;
-  padding: 1.25rem 1.5rem;
+  gap: 1rem;
+  background: var(--panel);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: var(--panel-shadow);
+  padding: 1rem 1.5rem;
   border-radius: 12px;
-  border: 1px solid #23262f;
+  border: 1px solid var(--panel-border);
   margin-bottom: 1.5rem;
 }
 
@@ -109,6 +289,7 @@
 .avatar {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: #ffb300;
   color: #000000;
@@ -121,18 +302,18 @@
 .profileName {
   font-weight: 800;
   font-size: 1.1rem;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .profileId {
   font-size: 0.85rem;
-  color: #9aa1b3; /* was #777e90 */
+  color: var(--text-muted);
 }
 
 .logoutBtn {
-  background: #c62828; /* was #ef4444 — white text on it was only 3.76:1 */
-  border: none;
-  color: white;
+  background: transparent;
+  border: 2px solid var(--danger-text);
+  color: var(--danger-text);
   padding: 0.6rem 1.2rem;
   font-weight: bold;
   border-radius: 6px;
@@ -141,28 +322,32 @@
 }
 
 .logoutBtn:hover {
-  background: #b71c1c; /* was #dc2626 */
+  background: var(--danger-bg);
 }
 
-/* Operational Summary Tiles Strip Layout */
+/* ============================================================
+   Stats strip
+   ============================================================ */
 .statsStrip {
   display: flex;
-  flex-wrap: wrap; /* lets the tiles wrap instead of squashing at large text sizes */
-  gap: 1.5rem;
-  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .statBox {
-  flex: 1 1 9rem; /* was flex: 1 — a basis lets wrapping kick in */
-  background: #181a22;
-  border: 1px solid #23262f;
+  flex: 1 1 9rem;
+  background: var(--panel);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--panel-border);
   padding: 1.25rem;
   border-radius: 12px;
 }
 
 .statLabel {
   font-size: 0.8rem;
-  color: #9aa1b3; /* was #777e90 */
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -170,89 +355,164 @@
 .statValue {
   font-size: 2.25rem;
   font-weight: 900;
-  color: #ffffff;
+  color: var(--text-main);
   margin-top: 0.25rem;
 }
 
 .statUnit {
   font-size: 0.9rem;
   font-weight: normal;
-  color: #9aa1b3; /* was #777e90 */
+  color: var(--text-muted);
 }
 
-/* Live Operational Stream Layout Engine */
+/* ============================================================
+   SOS banner
+   ============================================================ */
+.sosBanner {
+  background: var(--sos-bg);
+  border: 1px solid var(--sos-border);
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.sosTitle {
+  color: var(--sos-title);
+  margin: 0 0 0.5rem 0;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sosRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--sos-row-bg);
+  padding: 0.6rem 1rem;
+  border-radius: 4px;
+  margin-bottom: 0.4rem;
+}
+
+.sosText {
+  color: var(--sos-title);
+}
+
+.ackBtn {
+  background: #2e7d32;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.ackBtn:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   Telemetry stream
+   ============================================================ */
+.streamSection {
+  margin-bottom: 1.5rem;
+}
+
 .sectionHeading {
   font-size: 1rem;
   text-transform: uppercase;
-  color: #9aa1b3; /* was #777e90 */
+  color: var(--text-muted);
   letter-spacing: 1px;
   margin: 0 0 1.25rem 0;
 }
 
+.liveBadge {
+  font-size: 0.72rem;
+  color: var(--ok);
+  background: var(--ok-bg);
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  border: 1px solid var(--ok);
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.liveBadgeRed {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+  border-color: var(--danger-text);
+}
+
 .patientGrid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
   gap: 1.5rem;
 }
 
-@media (max-width: 768px) {
-  .patientGrid { grid-template-columns: 1fr; }
-}
-
 .patientCard {
-  background: #181a22;
-  border: 1px solid #23262f;
+  background: var(--panel);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--panel-border);
   border-radius: 12px;
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  transition: border-color 0.3s ease;
 }
 
 .cardHeader {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 0.5rem;
 }
 
 .patientName {
   margin: 0;
   font-size: 1.15rem;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .patientId {
   font-size: 0.8rem;
-  color: #9aa1b3; /* was #777e90 */
+  color: var(--text-muted);
+  word-break: break-all;
 }
 
-.badgeNormal { color: #4caf50; font-weight: bold; font-size: 0.85rem; }
-.badgeSpike { color: #ffb300; font-weight: bold; font-size: 0.85rem; animation: pulse 2s infinite; }
+.badgeNormal { color: var(--ok); font-weight: bold; font-size: 0.85rem; white-space: nowrap; }
+.badgeSpike { color: var(--warn-text); font-weight: bold; font-size: 0.85rem; white-space: nowrap; animation: pulse 2s infinite; }
 
 .vitalsRow {
   display: flex;
   gap: 2rem;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--row-bg);
   padding: 0.75rem 1rem;
   border-radius: 8px;
 }
 
 .vitalLabel {
   font-size: 0.75rem;
-  color: #9aa1b3; /* was #777e90 */
+  color: var(--text-muted);
   text-transform: uppercase;
 }
 
 .vitalValue {
   font-size: 1.5rem;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .unitText {
   font-size: 0.8rem;
-  color: #9aa1b3; /* was #777e90 */
+  color: var(--text-muted);
   margin-left: 0.2rem;
 }
 
@@ -260,18 +520,48 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   margin-top: auto;
 }
 
 .timeTag {
   font-size: 0.8rem;
-  color: #9aa1b3; /* was #777e90 */
+  color: var(--text-muted);
 }
 
+/* ============================================================
+   Panels: refills, missed doses, appointments
+   ============================================================ */
+.panelGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.panelBox {
+  background: var(--panel);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--panel-border);
+  padding: 1rem;
+  border-radius: 12px;
+}
+
+.innerBox {
+  background: var(--inner-bg);
+  border: 1px solid var(--inner-border);
+  padding: 0.8rem;
+  border-radius: 6px;
+}
+
+/* ============================================================
+   Buttons (white text on dark fills, so they work in both themes)
+   ============================================================ */
 .actionBtn {
   background: transparent;
-  border: 1px solid #2196f3;
-  color: #2196f3;
+  border: 1px solid var(--brand);
+  color: var(--brand);
   padding: 0.4rem 0.8rem;
   border-radius: 6px;
   font-weight: bold;
@@ -280,8 +570,65 @@
 }
 
 .actionBtn:hover {
-  background: #1565c0; /* was #2196f3 — white text on it was only 3.12:1 */
+  background: #1565c0;
+  border-color: #1565c0;
   color: #ffffff;
+}
+
+.historyBtn,
+.prescribeBtn,
+.approveBtn,
+.declineBtn,
+.joinBtn {
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.historyBtn,
+.prescribeBtn {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.72rem;
+}
+
+.approveBtn,
+.declineBtn {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+.joinBtn {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.75rem;
+}
+
+.historyBtn { background: #6a1b9a; }
+.prescribeBtn { background: #2e7d32; }
+.approveBtn { background: #2e7d32; }
+.declineBtn { background: #c62828; }
+.joinBtn { background: #1565c0; }
+
+.historyBtn:hover,
+.prescribeBtn:hover,
+.approveBtn:hover,
+.declineBtn:hover,
+.joinBtn:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 600px) {
+  .title { font-size: 1.75rem; }
+
+  .userRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .vitalsRow { gap: 1rem; }
 }
 
 @keyframes pulse {

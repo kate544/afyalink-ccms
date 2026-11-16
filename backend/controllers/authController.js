@@ -27,7 +27,7 @@ const registerUser = async (req, res) => {
 
     const finalRole = role || 'patient';
 
-    // 🔥 FIX: Prevent public admin registration
+    //FIX: Prevent public admin registration
     if (finalRole === 'admin') {
       return res.status(403).json({ message: 'Admin accounts cannot be created via public registration.' });
     }

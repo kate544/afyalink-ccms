@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Payment = require('../models/Payment'); // 🆕 Import Payment model
 
 // @desc    Get all users (excluding passwords)
 // @route   GET /api/admin/users
@@ -9,6 +10,23 @@ const getAllUsers = async (req, res) => {
       .select('-password')
       .sort({ createdAt: -1 });
     res.json(users);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// @desc    Get all payments (Admin view)
+// @route   GET /api/admin/payments
+// @access  Private (admin only)
+const getAllPayments = async (req, res) => {
+  try {
+    // Populate patient details so the admin can see who made the payment
+    const payments = await Payment.find()
+      .populate('patient', 'name email')
+      .populate('doctor', 'name email')
+      .sort({ paidAt: -1 });
+
+    res.json(payments);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -32,4 +50,4 @@ const deleteUser = async (req, res) => {
   }
 };
 
-module.exports = { getAllUsers, deleteUser };
+module.exports = { getAllUsers, getAllPayments, deleteUser };

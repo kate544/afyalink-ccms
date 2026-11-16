@@ -1,6 +1,14 @@
 :root {
-  /* ... your other variables ... */
   --bg: #16171d;
-  --panel-bg: #0a0a0a;  /* Add this line inside your :root blocks */
-  --border-color: #333333; /* Add this line to match your module rules */
+  --panel-bg: #0a0a0a;  
+  --border-color: #333333; 
+}
+
+body {
+  margin: 0; 
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif; 
+}
+
+button, input, select {
+  font-family: inherit; /* 🆕 form controls don't inherit fonts by default */
 }
