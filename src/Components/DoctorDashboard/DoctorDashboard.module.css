@@ -484,7 +484,7 @@
 .patientId {
   font-size: 0.8rem;
   color: var(--text-muted);
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .badgeNormal { color: var(--ok); font-weight: bold; font-size: 0.85rem; white-space: nowrap; }

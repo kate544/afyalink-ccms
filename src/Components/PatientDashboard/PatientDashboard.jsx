@@ -848,31 +848,97 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
         )}
 
         {/* 📅 MODAL 2: Telehealth Booking */}
-        {showScheduleModal && (
-          <div role="dialog" aria-modal="true" aria-label={t('schedule.dialog')} style={overlayStyle}>
-            <div style={modalCardStyle('var(--brand-link)', '400px')}>
-              <h3 style={{ color: 'var(--brand-link)', marginTop: 0 }}>📅 {t('schedule.title')}</h3>
-              <form onSubmit={handleBookAppointment}>
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={fieldLabelStyle}>{t('schedule.select')}</label>
-                  <select aria-label={t('schedule.aria')} value={selectedSlot} onChange={(e) => setSelectedSlot(e.target.value)} required style={fieldStyle}>
-                    <option value="">{t('schedule.choose')}</option>
-                    <option value="Today at 2:00 PM (EAT)">{t('schedule.today')}</option>
-                    <option value="Tomorrow at 10:00 AM (EAT)">{t('schedule.tomorrow')}</option>
-                  </select>
-                </div>
-                <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
-                  <button type="submit" className={cx(styles.btn, styles.btnBlue)}>
-                    {t('schedule.connect')}
-                  </button>
-                  <button type="button" onClick={() => setShowScheduleModal(false)} className={cx(styles.btn, styles.btnCancel)}>
-                    {t('common.cancel')}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
+     {showScheduleModal && (
+  <div role="dialog" aria-modal="true" aria-label={t('schedule.dialog')} style={overlayStyle}>
+    <div style={modalCardStyle('var(--brand-link)', '400px')}>
+      <h3 style={{ color: 'var(--brand-link)', marginTop: 0 }}>📅 {t('schedule.title')}</h3>
+      <form onSubmit={handleBookAppointment}>
+        <div style={{ marginBottom: '1rem' }}>
+          <label style={fieldLabelStyle}>{t('schedule.select')}</label>
+          <select
+            aria-label={t('schedule.aria')}
+            value={selectedSlot}
+            onChange={(e) => setSelectedSlot(e.target.value)}
+            required
+            style={fieldStyle}
+          >
+            <option value="">{t('schedule.choose')}</option>
+
+            {/* TODAY */}
+            <optgroup label="Today">
+              <option value="Today at 8:00 AM (EAT)">Today at 8:00 AM (EAT)</option>
+              <option value="Today at 9:00 AM (EAT)">Today at 9:00 AM (EAT)</option>
+              <option value="Today at 10:00 AM (EAT)">Today at 10:00 AM (EAT)</option>
+              <option value="Today at 11:00 AM (EAT)">Today at 11:00 AM (EAT)</option>
+              <option value="Today at 12:00 PM (EAT)">Today at 12:00 PM (EAT)</option>
+              <option value="Today at 2:00 PM (EAT)">{t('schedule.today')}</option>
+              <option value="Today at 3:00 PM (EAT)">Today at 3:00 PM (EAT)</option>
+              <option value="Today at 4:00 PM (EAT)">Today at 4:00 PM (EAT)</option>
+              <option value="Today at 5:00 PM (EAT)">Today at 5:00 PM (EAT)</option>
+            </optgroup>
+
+            {/* TOMORROW */}
+            <optgroup label="Tomorrow">
+              <option value="Tomorrow at 8:00 AM (EAT)">Tomorrow at 8:00 AM (EAT)</option>
+              <option value="Tomorrow at 9:00 AM (EAT)">Tomorrow at 9:00 AM (EAT)</option>
+              <option value="Tomorrow at 10:00 AM (EAT)">{t('schedule.tomorrow')}</option>
+              <option value="Tomorrow at 11:00 AM (EAT)">Tomorrow at 11:00 AM (EAT)</option>
+              <option value="Tomorrow at 12:00 PM (EAT)">Tomorrow at 12:00 PM (EAT)</option>
+              <option value="Tomorrow at 2:00 PM (EAT)">Tomorrow at 2:00 PM (EAT)</option>
+              <option value="Tomorrow at 3:00 PM (EAT)">Tomorrow at 3:00 PM (EAT)</option>
+              <option value="Tomorrow at 4:00 PM (EAT)">Tomorrow at 4:00 PM (EAT)</option>
+              <option value="Tomorrow at 5:00 PM (EAT)">Tomorrow at 5:00 PM (EAT)</option>
+            </optgroup>
+
+            {/* IN 2 DAYS */}
+            <optgroup label="In 2 Days">
+              <option value="In 2 days at 9:00 AM (EAT)">In 2 days at 9:00 AM (EAT)</option>
+              <option value="In 2 days at 10:00 AM (EAT)">In 2 days at 10:00 AM (EAT)</option>
+              <option value="In 2 days at 11:00 AM (EAT)">In 2 days at 11:00 AM (EAT)</option>
+              <option value="In 2 days at 2:00 PM (EAT)">In 2 days at 2:00 PM (EAT)</option>
+              <option value="In 2 days at 3:00 PM (EAT)">In 2 days at 3:00 PM (EAT)</option>
+              <option value="In 2 days at 4:00 PM (EAT)">In 2 days at 4:00 PM (EAT)</option>
+            </optgroup>
+
+            {/* IN 3 DAYS */}
+            <optgroup label="In 3 Days">
+              <option value="In 3 days at 9:00 AM (EAT)">In 3 days at 9:00 AM (EAT)</option>
+              <option value="In 3 days at 10:00 AM (EAT)">In 3 days at 10:00 AM (EAT)</option>
+              <option value="In 3 days at 11:00 AM (EAT)">In 3 days at 11:00 AM (EAT)</option>
+              <option value="In 3 days at 2:00 PM (EAT)">In 3 days at 2:00 PM (EAT)</option>
+              <option value="In 3 days at 3:00 PM (EAT)">In 3 days at 3:00 PM (EAT)</option>
+              <option value="In 3 days at 4:00 PM (EAT)">In 3 days at 4:00 PM (EAT)</option>
+            </optgroup>
+
+            {/* THIS WEEKEND */}
+            <optgroup label="This Weekend">
+              <option value="Saturday at 9:00 AM (EAT)">Saturday at 9:00 AM (EAT)</option>
+              <option value="Saturday at 10:00 AM (EAT)">Saturday at 10:00 AM (EAT)</option>
+              <option value="Saturday at 11:00 AM (EAT)">Saturday at 11:00 AM (EAT)</option>
+              <option value="Saturday at 2:00 PM (EAT)">Saturday at 2:00 PM (EAT)</option>
+              <option value="Saturday at 3:00 PM (EAT)">Saturday at 3:00 PM (EAT)</option>
+              <option value="Sunday at 10:00 AM (EAT)">Sunday at 10:00 AM (EAT)</option>
+              <option value="Sunday at 11:00 AM (EAT)">Sunday at 11:00 AM (EAT)</option>
+              <option value="Sunday at 2:00 PM (EAT)">Sunday at 2:00 PM (EAT)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
+          <button type="submit" className={cx(styles.btn, styles.btnBlue)}>
+            {t('schedule.connect')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowScheduleModal(false)}
+            className={cx(styles.btn, styles.btnCancel)}
+          >
+            {t('common.cancel')}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+)}
 
         {/* 💳 MODAL 3: Pay Consultation Fee Gateway */}
         {showPaymentModal && (

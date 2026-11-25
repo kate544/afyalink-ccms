@@ -753,7 +753,7 @@
    Modal classes (kept for compatibility)
    ============================================================ */
 .modalOverlay {
-  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 999;
+  position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 999;
 }
 .modalBody { background: var(--modal-bg); border: 2px solid var(--panel-border); width: 380px; padding: 2rem; border-radius: 12px; }
 .modalTitle { margin: 0 0 1.5rem 0; color: var(--brand); font-size: 1.5rem; }
