@@ -1,3 +1,4 @@
+// models/Payment.js
 const mongoose = require('mongoose');
 
 const PaymentSchema = new mongoose.Schema({
@@ -37,6 +38,22 @@ const PaymentSchema = new mongoose.Schema({
     type: String,
     default: 'Consultation Fee'
   },
+  // 🆕 NEW FIELDS FOR PLANS
+  planType: {
+    type: String,
+    enum: ['single', 'monthly'],
+    required: true,
+    default: 'single'
+  },
+  subscriptionExpiresAt: {
+    type: Date,
+    default: null
+  },
+  isUsed: {
+    type: Boolean,
+    default: false // Only applies to 'single' plans
+  },
+  // -------------------------
   paidAt: {
     type: Date,
     default: Date.now

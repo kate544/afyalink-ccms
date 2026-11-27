@@ -6,34 +6,26 @@ const User = require('../models/User');
 // @access  Private (patient only)
 const createPayment = async (req, res) => {
   try {
-    const { amount, method, reference, description } = req.body;
+    const { method, reference, planType } = req.body;
 
     console.log('📝 Creating payment record');
     console.log('👤 Patient:', req.user?._id);
-    console.log('👤 Patient Email:', req.user?.email);
-    console.log('💰 Amount:', amount);
     console.log('💳 Method:', method);
     console.log('🔑 Reference:', reference);
+    console.log('📦 Plan Type:', planType);
 
-    // Check if user is authenticated
     if (!req.user) {
-      console.log('❌ No user found');
-      return res.status(401).json({
-        success: false,
-        error: 'Not authorized'
-      });
+      return res.status(401).json({ success: false, error: 'Not authorized' });
     }
 
-    // Validate required fields
-    if (!amount || !method || !reference) {
+    if (!method || !reference || !planType) {
       console.log('❌ Missing required fields');
       return res.status(400).json({
         success: false,
-        error: 'Amount, method, and reference are required'
+        error: 'Method, reference, and planType are required'
       });
     }
 
-    // Check if payment already exists (prevent duplicates)
     const existingPayment = await Payment.findOne({ reference });
     if (existingPayment) {
       console.log('⚠️ Payment already exists:', reference);
@@ -43,14 +35,27 @@ const createPayment = async (req, res) => {
       });
     }
 
-    // Find a doctor to assign
     let doctorId = req.user.assignedDoctor;
     if (!doctorId) {
       const doctor = await User.findOne({ role: 'doctor' });
-      if (doctor) {
-        doctorId = doctor._id;
-        console.log('✅ Found doctor:', doctor.email);
-      }
+      if (doctor) doctorId = doctor._id;
+    }
+
+    let amount = 0;
+    let finalDescription = '';
+    let subscriptionExpiresAt = null;
+
+    if (planType === 'single') {
+      amount = 500;
+      finalDescription = 'Single Telehealth Consultation';
+    } else if (planType === 'monthly') {
+      amount = 1000;
+      finalDescription = 'Monthly Premium Care Subscription';
+      
+      subscriptionExpiresAt = new Date();
+      subscriptionExpiresAt.setDate(subscriptionExpiresAt.getDate() + 30);
+    } else {
+      return res.status(400).json({ success: false, error: 'Invalid plan type' });
     }
 
     const payment = await Payment.create({
@@ -60,18 +65,50 @@ const createPayment = async (req, res) => {
       currency: 'KES',
       method: method,
       reference: reference,
-      description: description || 'Consultation Fee',
+      planType: planType,
+      subscriptionExpiresAt: subscriptionExpiresAt,
+      isUsed: false, // Explicitly set to false for new payments
+      description: finalDescription,
       status: 'Completed',
-      paidAt: new Date(),
-      recordedAt: new Date()
+      paidAt: new Date()
     });
 
-    console.log('✅ Payment recorded:', payment._id);
-    console.log('📊 Payment:', JSON.stringify(payment, null, 2));
-
+    console.log('✅ Payment SAVED to DB:', payment._id);
     res.status(201).json({ success: true, payment });
   } catch (error) {
     console.error('❌ Error recording payment:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+// @desc    Doctor checks payment status of a patient
+// @route   GET /api/payments/patient/:patientId
+// @access  Private (doctor only)
+const getPatientPaymentStatus = async (req, res) => {
+  try {
+    const latestPayment = await Payment.findOne({ 
+      patient: req.params.patientId,
+      status: 'Completed' 
+    }).sort({ paidAt: -1 });
+
+    if (!latestPayment) {
+      return res.json({ hasPaid: false, planType: null });
+    }
+
+    if (latestPayment.planType === 'monthly') {
+      const expiry = latestPayment.subscriptionExpiresAt ? new Date(latestPayment.subscriptionExpiresAt) : null;
+      const isActive = expiry ? expiry > new Date() : false;
+      return res.json({ hasPaid: isActive, planType: 'monthly', expiresAt: latestPayment.subscriptionExpiresAt });
+    }
+
+    if (latestPayment.planType === 'single' || !latestPayment.planType) {
+      const hasUsed = latestPayment.isUsed !== undefined ? latestPayment.isUsed : false;
+      return res.json({ hasPaid: !hasUsed, planType: 'single' });
+    }
+
+    res.json({ hasPaid: false });
+  } catch (error) {
+    console.error('Error getting payment status:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 };
@@ -81,24 +118,12 @@ const createPayment = async (req, res) => {
 // @access  Private (doctor only)
 const getPayments = async (req, res) => {
   try {
-    console.log('🔍 Doctor fetching payments:', req.user?._id);
-
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        error: 'Not authorized'
-      });
-    }
-
     const payments = await Payment.find()
       .populate('patient', 'name email')
       .populate('doctor', 'name email')
       .sort({ paidAt: -1 });
-
-    console.log(`📊 Found ${payments.length} payments`);
     res.json(payments);
   } catch (error) {
-    console.error('❌ Error fetching payments:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 };
@@ -108,24 +133,11 @@ const getPayments = async (req, res) => {
 // @access  Private (patient only)
 const getMyPayments = async (req, res) => {
   try {
-    console.log('👤 Patient fetching their payments:', req.user?._id);
-
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        error: 'Not authorized'
-      });
-    }
-
-    const payments = await Payment.find({ patient: req.user._id })
-      .sort({ paidAt: -1 });
-
-    console.log(`📊 Found ${payments.length} payments for patient`);
+    const payments = await Payment.find({ patient: req.user._id }).sort({ paidAt: -1 });
     res.json(payments);
   } catch (error) {
-    console.error('❌ Error fetching patient payments:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 };
 
-module.exports = { createPayment, getPayments, getMyPayments };
+module.exports = { createPayment, getPatientPaymentStatus, getPayments, getMyPayments };

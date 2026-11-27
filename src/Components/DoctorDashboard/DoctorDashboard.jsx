@@ -45,34 +45,31 @@ const cancelBtnStyle = {
   border: '1px solid var(--cancel-border)', padding: '0.6rem 1.2rem', borderRadius: '4px', cursor: 'pointer',
 };
 
+// Daily dose tracking helpers
+const doseStatusStyle = (status) => {
+  if (status === 'Taken') return { color: 'var(--ok)', icon: '✓', label: 'Taken' };
+  if (status === 'Missed') return { color: 'var(--danger-text)', icon: '⚠️', label: 'Missed' };
+  return { color: 'var(--pending)', icon: '⏳', label: 'Pending' };
+};
+
+const formatDoseTime = (iso) =>
+  new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
 export default function DoctorDashboard({ userEmail, onSignOut }) {
   const [isHighContrast, setIsHighContrast] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [carePlanInput, setCarePlanInput] = useState('');
   const [activeCallRoom, setActiveCallRoom] = useState(null);
 
-  //No more hardcoded seed patients. This now starts empty and is
-  // populated entirely from GET /api/telemetry (doctor-only, JWT-authenticated),
-  // reduced to the latest reading per patient. The old WebSocket + in-memory
-  // demo array is gone — it pointed at endpoints that no longer exist on the
-  // new Mongo backend.
   const [incomingPatients, setIncomingPatients] = useState([]);
-
-  //Problem 1: the full set of readings the backend returns. The dashboard
-  // used to receive every record on each poll and then discard everything but
-  // each patient's latest, so the doctor had no way to see a trend. Keeping
-  // the raw records lets the History view show longitudinal data.
   const [telemetryRecords, setTelemetryRecords] = useState([]);
-  const [historyPatient, setHistoryPatient] = useState(null); // patient card whose history modal is open
+  const [historyPatient, setHistoryPatient] = useState(null);
 
-  // 🔧 Care plans the doctor has saved, keyed by patient id. They used to live
-  // only inside the telemetry card state, so they vanished on refresh and were
-  // never visible to the patient. They now round-trip through /api/careplans.
   const [savedCarePlans, setSavedCarePlans] = useState({});
+  
+  // 🆕 Payment Status State
+  const [paymentStatuses, setPaymentStatuses] = useState({});
 
-  //Poll real telemetry for this doctor's patients every 2 seconds
-  // (matches the polling-interval spec) and collapse it to one card per
-  // patient (their most recent reading).
   useEffect(() => {
     const pollTelemetry = async () => {
       try {
@@ -91,9 +88,6 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
         setIncomingPatients((prev) =>
           Array.from(latestByPatient.values()).map((rec) => {
             const pid = rec.patient?._id || rec.patient;
-
-            // Spike rules per spec: systolic > 140, diastolic > 90,
-            // blood glucose > 10.0, SpO2 < 92, or hasSos === true.
             const isSpike =
               (rec.systolic && Number(rec.systolic) > 140) ||
               (rec.diastolic && Number(rec.diastolic) > 90) ||
@@ -112,10 +106,7 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
               bloodGlucose: rec.bloodGlucose ?? null,
               mealContext: rec.mealContext || null,
               status: isSpike ? 'Spike' : 'Normal',
-              time: new Date(rec.recordedAt || rec.createdAt).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              }),
+              time: new Date(rec.recordedAt || rec.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
               hasSos: isSpike || !!rec.hasSos,
               medTaken: rec.medicationTaken ?? true,
               notes: rec.symptomNotes || 'Vitals submitted',
@@ -132,8 +123,29 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
     return () => clearInterval(interval);
   }, []);
 
-  //Refill requests, now via the authenticated API client against the
-  // real GET /api/refills?status=Pending route (2-second poll per spec).
+  // 🆕 Fetch Payment Statuses whenever incomingPatients updates
+  useEffect(() => {
+    const fetchPaymentStatuses = async () => {
+      const statuses = {};
+      for (const patient of incomingPatients) {
+        try {
+          const res = await API.get(`/payments/patient/${patient.id}`);
+          // 🔍 Debugging log to see what the backend actually returns
+          console.log(`Payment status for ${patient.name}:`, res.data);
+          statuses[patient.id] = res.data;
+        } catch (err) {
+          console.error(`Failed to fetch payment for ${patient.name}`, err);
+          statuses[patient.id] = { hasPaid: false, planType: null };
+        }
+      }
+      setPaymentStatuses(statuses);
+    };
+
+    if (incomingPatients.length > 0) {
+      fetchPaymentStatuses();
+    }
+  }, [incomingPatients]);
+
   const [refillRequests, setRefillRequests] = useState([]);
 
   useEffect(() => {
@@ -159,38 +171,62 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
     return () => clearInterval(interval);
   }, []);
 
-  //Missed Doses panel — this is the piece that was completely missing.
-  // The backend route (GET /api/adherence?status=Missed) already existed;
-  // nothing in this dashboard was calling it until now.
-  const [missedDoses, setMissedDoses] = useState([]);
+  const [allDosesToday, setAllDosesToday] = useState([]);
+  const [doseError, setDoseError] = useState('');
 
   useEffect(() => {
-    const pollMissedDoses = async () => {
+    const pollDoses = async () => {
       try {
-        const res = await API.get('/adherence', { params: { status: 'Missed' } });
-        setMissedDoses(
-          res.data.map((log) => ({
-            id: log._id,
-            patient: log.patient?.name || 'Unknown Patient',
-            medication: log.prescription ? `${log.prescription.name} (${log.prescription.dosage})` : 'Unknown medication',
-            scheduledFor: new Date(log.scheduledFor).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
-          }))
-        );
+        const res = await API.get('/adherence');
+        const rawData = Array.isArray(res.data) ? res.data : [];
+        const validDoses = rawData.filter(log => log?._id && log.scheduledFor);
+        setAllDosesToday(validDoses);
+        setDoseError('');
       } catch (err) {
-        console.error('Missed-dose fetch error:', err);
+        console.error('Dose tracking fetch error:', err);
+        setDoseError(
+          err?.response
+            ? `Could not load doses (server replied ${err.response.status}).`
+            : 'Could not reach the server to load taken doses.'
+        );
       }
     };
 
-    pollMissedDoses();
-    const interval = setInterval(pollMissedDoses, 5000);
+    pollDoses();
+    const interval = setInterval(pollDoses, 5000);
     return () => clearInterval(interval);
   }, []);
 
-  //FIX: "Active SOS Alerts" used to be derived from incomingPatients'
-  // hasSos flag — which only ever reflected stale telemetry spikes, not an
-  // actual SOS button press. There was no backend route to ask "are there
-  // active SOS alerts right now?" until this one. Polled aggressively (3s)
-  // since this is the single most time-sensitive thing on the dashboard.
+  const takenDoses = allDosesToday.filter(log => log.status === 'Taken');
+  const missedDoses = allDosesToday.filter(log => log.status === 'Missed');
+  const pendingDoses = allDosesToday.filter(log => log.status === 'Pending' || !log.status);
+
+  const totalTakenToday = takenDoses.length;
+  const totalMissedToday = missedDoses.length;
+  const totalPendingToday = pendingDoses.length;
+
+  const doseGroups = (() => {
+    const byPatient = new Map();
+    allDosesToday.forEach((log) => {
+      const pid = log.patient?._id || log.patient || 'unknown';
+      if (!byPatient.has(pid)) {
+        byPatient.set(pid, { id: pid, name: log.patient?.name || 'Unknown Patient', logs: [] });
+      }
+      byPatient.get(pid).logs.push(log);
+    });
+
+    return Array.from(byPatient.values())
+      .map((group) => {
+        group.logs.sort((a, b) => new Date(a.scheduledFor) - new Date(b.scheduledFor));
+        const taken = group.logs.filter((l) => l.status === 'Taken').length;
+        const missed = group.logs.filter((l) => l.status === 'Missed').length;
+        const pending = group.logs.filter((l) => l.status === 'Pending' || !l.status).length;
+        const due = taken + missed;
+        return { ...group, taken, missed, pending, adherence: due > 0 ? Math.round((taken / due) * 100) : null };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  })();
+
   const [sosAlerts, setSosAlerts] = useState([]);
 
   useEffect(() => {
@@ -216,9 +252,6 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
     return () => clearInterval(interval);
   }, []);
 
-  //Matches the documented behavior: Acknowledge marks the alert resolved
-  // with a timestamp, and it drops off this list on the next poll since the
-  // query filters to status: 'Active'.
   const handleAcknowledgeAlert = async (alertId, patientName) => {
     try {
       await API.post(`/alerts/${alertId}/acknowledge`);
@@ -230,7 +263,6 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
     }
   };
 
-  // Load the care plans this doctor has already written so they persist.
   useEffect(() => {
     const pollCarePlans = async () => {
       try {
@@ -252,11 +284,9 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
 
   const [appointments] = useState([
     { id: 'APT-301', patient: 'Kathryn Mwamburi', slot: 'Today at 2:00 PM (EAT)', status: 'Confirmed' },
-    { id: 'APT-302', patient: 'Victor Muthee', slot: 'Tomorrow at 10:00 AM (EAT)', status: 'Pending' }
+    { id: 'APT-302', patient: 'David Omwamba', slot: 'Tomorrow at 10:00 AM (EAT)', status: 'Pending' }
   ]);
 
-  //Approve/Decline now go through the authenticated API client against
-  // the real POST /api/refills/:id/resolve route.
   const handleApproveRefill = async (id, medName, patientName) => {
     try {
       await API.post(`/refills/${id}/resolve`, { action: 'approve' });
@@ -296,8 +326,6 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
 
       setSavedCarePlans((prev) => ({
         ...prev,
-        // Fall back to what the doctor typed if the response shape ever differs, so a
-        // successful save can't be mistaken for a connection failure.
         [selectedPatient.id]: {
           content: res.data?.record?.content ?? carePlanInput,
           updatedAt: res.data?.record?.updatedAt ?? new Date().toISOString(),
@@ -308,26 +336,20 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
     } catch (err) {
       console.error('Save care plan error:', err);
       if (err.response) {
-        // The server answered, so say exactly what it said.
         const serverMsg = err.response.data?.error || err.response.data?.message;
         alert(`❌ Could not save care plan (server replied ${err.response.status}${serverMsg ? `: ${serverMsg}` : ''}).`);
       } else {
-        // No reply at all: the backend is down, crashed on startup, or unreachable.
         alert('❌ Could not reach the server. Check that the backend is running (and was restarted after adding the care plan routes).');
       }
     }
   };
 
-  //Prescribe Medication modal state + handlers. This is the missing
-  // piece that forced prescription creation through Postman. Opened from a
-  // button on each patient's live-telemetry card, pre-filled with that
-  // patient's real id/name.
   const [showPrescribeModal, setShowPrescribeModal] = useState(false);
-  const [prescribeTarget, setPrescribeTarget] = useState(null); // { id, name }
+  const [prescribeTarget, setPrescribeTarget] = useState(null);
   const [prescribeName, setPrescribeName] = useState('');
   const [prescribeDosage, setPrescribeDosage] = useState('');
   const [prescribeFrequency, setPrescribeFrequency] = useState('');
-  const [prescribeTimes, setPrescribeTimes] = useState(''); // comma-separated "HH:MM"
+  const [prescribeTimes, setPrescribeTimes] = useState('');
 
   const handleOpenPrescribe = (patient) => {
     setPrescribeTarget({ id: patient.id, name: patient.name });
@@ -361,7 +383,7 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
         times: timesArray,
       });
 
-      alert(`💊 Prescription saved for ${prescribeTarget.name}: ${prescribeName} (${prescribeDosage}).\nThe reminder cron will start scheduling doses within 15 minutes.`);
+      alert(` Prescription saved for ${prescribeTarget.name}: ${prescribeName} (${prescribeDosage}).\nThe reminder cron will start scheduling doses within 15 minutes.`);
       setShowPrescribeModal(false);
     } catch (err) {
       console.error('Create prescription error:', err);
@@ -370,8 +392,6 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
     }
   };
 
-  //History modal data: this patient's readings, plus summary stats that
-  // make a trend visible instead of a single isolated number.
   const historyRecords = historyPatient
     ? telemetryRecords.filter((r) => (r.patient?._id || r.patient) === historyPatient.id)
     : [];
@@ -384,7 +404,6 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
   const historyAvg = historyValues.length
     ? (historyValues.reduce((a, b) => a + b, 0) / historyValues.length).toFixed(1)
     : '--';
-  // The worst value depends on direction: highest for BP/glucose, lowest for SpO2.
   const historyExtreme = historyValues.length
     ? (historyCfg.direction === 'below' ? Math.min(...historyValues) : Math.max(...historyValues))
     : '--';
@@ -412,7 +431,6 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
 
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            {/* 🆕 Light / Dark toggle */}
             <ThemeToggle />
             <div className={styles.controlsGroup}>
               <TextSizeControl />
@@ -465,7 +483,13 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           <div className={styles.statBox}>
             <span className={styles.statLabel}>💊 Missed Doses</span>
             <div className={styles.statValue} style={{ color: 'var(--danger-text)' }}>
-              {missedDoses.length} <span className={styles.statUnit}>Today</span>
+              {totalMissedToday} <span className={styles.statUnit}>Today</span>
+            </div>
+          </div>
+          <div className={styles.statBox}>
+            <span className={styles.statLabel}>✅ Doses Taken</span>
+            <div className={styles.statValue} style={{ color: 'var(--ok)' }}>
+              {totalTakenToday} <span className={styles.statUnit}>Today</span>
             </div>
           </div>
         </div>
@@ -503,91 +527,117 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No patient telemetry yet — waiting for the first vitals log.</p>
           ) : (
             <div className={styles.patientGrid}>
-              {incomingPatients.map((patient) => (
-                <div key={patient.id} className={styles.patientCard} style={{ borderColor: patient.hasSos ? 'var(--sos-border)' : undefined }}>
-                  <div className={styles.cardHeader}>
-                    <div>
-                      <h4 className={styles.patientName}>{patient.name}</h4>
-                      <span className={styles.patientId}>ID: {patient.id} | {patient.condition}</span>
-                    </div>
-                    <span className={patient.status === 'Spike' ? styles.badgeSpike : styles.badgeNormal}>
-                      ● {patient.status}
-                    </span>
-                  </div>
+              {incomingPatients.map((patient) => {
+                // Determine payment badge text/color
+                const payInfo = paymentStatuses[patient.id];
+                let badgeText = '❌ UNPAID';
+                let badgeBg = 'var(--danger-text)';
 
-                  <div className={styles.vitalsRow}>
-                    {(patient.condition === 'Asthma' || patient.condition === 'COPD') ? (
-                      <>
-                        <div className={styles.vitalData}>
-                          <span className={styles.vitalLabel}>Peak Flow</span>
-                          <div className={styles.vitalValue}>{patient.peakFlow || '--'}<span className={styles.unitText}>L/min</span></div>
-                        </div>
-                        <div className={styles.vitalData}>
-                          <span className={styles.vitalLabel}>SpO2 Saturation</span>
-                          <div className={styles.vitalValue}>{patient.spO2 || '--'}<span className={styles.unitText}>%</span></div>
-                        </div>
-                      </>
-                    ) : patient.condition?.includes('Diabetes') ? (
-                      <>
-                        <div className={styles.vitalData}>
-                          <span className={styles.vitalLabel}>Blood Glucose</span>
-                          <div className={styles.vitalValue}>{patient.bloodGlucose || '--'}<span className={styles.unitText}>mmol/L</span></div>
-                        </div>
-                        <div className={styles.vitalData}>
-                          <span className={styles.vitalLabel}>Meal Context</span>
-                          <div className={styles.vitalValue} style={{ fontSize: '0.85rem', marginTop: '0.3rem' }}>{patient.mealContext || 'Fasting'}</div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className={styles.vitalData}>
-                          <span className={styles.vitalLabel}>Systolic</span>
-                          <div className={styles.vitalValue}>{patient.lastSys || '--'}<span className={styles.unitText}>mmHg</span></div>
-                        </div>
-                        <div className={styles.vitalData}>
-                          <span className={styles.vitalLabel}>Diastolic</span>
-                          <div className={styles.vitalValue}>{patient.lastDia || '--'}<span className={styles.unitText}>mmHg</span></div>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                if (payInfo && payInfo.hasPaid) {
+                  if (payInfo.planType === 'monthly') {
+                    badgeText = '⭐ PREMIUM';
+                    badgeBg = '#6a1b9a'; // Purple for premium
+                  } else {
+                    badgeText = '✓ PAID SINGLE';
+                    badgeBg = 'var(--ok)'; // Green for single
+                  }
+                }
 
-                  <div style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--inner-border)', fontSize: '0.78rem' }}>
-                    <div style={{ color: patient.medTaken ? 'var(--ok)' : 'var(--pending)', fontWeight: 'bold' }}>
-                      💊 Daily Dose: {patient.medTaken ? '✓ Recorded Taken' : '⚠️ Unconfirmed / Missed'}
-                    </div>
-                    {patient.notes && (
-                      <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '0.2rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                        📝 "{patient.notes}"
+                return (
+                  <div key={patient.id} className={styles.patientCard} style={{ borderColor: patient.hasSos ? 'var(--sos-border)' : undefined }}>
+                    <div className={styles.cardHeader}>
+                      <div>
+                        <h4 className={styles.patientName}>{patient.name}</h4>
+                        <span className={styles.patientId}>ID: {patient.id} | {patient.condition}</span>
                       </div>
-                    )}
-                  </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                        <span className={patient.status === 'Spike' ? styles.badgeSpike : styles.badgeNormal}>
+                          ● {patient.status}
+                        </span>
+                        {/* 🆕 PAYMENT BADGE */}
+                        <span style={{ 
+                          fontSize: '0.7rem', fontWeight: 'bold', padding: '2px 6px', 
+                          borderRadius: '4px', background: badgeBg, color: '#fff',
+                          letterSpacing: '0.5px'
+                        }}>
+                          {badgeText}
+                        </span>
+                      </div>
+                    </div>
 
-                  <div className={styles.cardFooter} style={{ gap: '0.5rem' }}>
-                    <span className={styles.timeTag}>🕒 {patient.time}</span>
-                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                      <button className={styles.historyBtn} onClick={() => setHistoryPatient(patient)}>
-                        📈 History
-                      </button>
-                      <button className={styles.prescribeBtn} onClick={() => handleOpenPrescribe(patient)}>
-                        💊 Prescribe
-                      </button>
-                      <button className={styles.actionBtn} onClick={() => handleReviewRecord(patient)}>
-                        [ Review & Care Plan ]
-                      </button>
+                    <div className={styles.vitalsRow}>
+                      {(patient.condition === 'Asthma' || patient.condition === 'COPD') ? (
+                        <>
+                          <div className={styles.vitalData}>
+                            <span className={styles.vitalLabel}>Peak Flow</span>
+                            <div className={styles.vitalValue}>{patient.peakFlow || '--'}<span className={styles.unitText}>L/min</span></div>
+                          </div>
+                          <div className={styles.vitalData}>
+                            <span className={styles.vitalLabel}>SpO2 Saturation</span>
+                            <div className={styles.vitalValue}>{patient.spO2 || '--'}<span className={styles.unitText}>%</span></div>
+                          </div>
+                        </>
+                      ) : patient.condition?.includes('Diabetes') ? (
+                        <>
+                          <div className={styles.vitalData}>
+                            <span className={styles.vitalLabel}>Blood Glucose</span>
+                            <div className={styles.vitalValue}>{patient.bloodGlucose || '--'}<span className={styles.unitText}>mmol/L</span></div>
+                          </div>
+                          <div className={styles.vitalData}>
+                            <span className={styles.vitalLabel}>Meal Context</span>
+                            <div className={styles.vitalValue} style={{ fontSize: '0.85rem', marginTop: '0.3rem' }}>{patient.mealContext || 'Fasting'}</div>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className={styles.vitalData}>
+                            <span className={styles.vitalLabel}>Systolic</span>
+                            <div className={styles.vitalValue}>{patient.lastSys || '--'}<span className={styles.unitText}>mmHg</span></div>
+                          </div>
+                          <div className={styles.vitalData}>
+                            <span className={styles.vitalLabel}>Diastolic</span>
+                            <div className={styles.vitalValue}>{patient.lastDia || '--'}<span className={styles.unitText}>mmHg</span></div>
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    <div style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--inner-border)', fontSize: '0.78rem' }}>
+                      <div style={{ color: patient.medTaken ? 'var(--ok)' : 'var(--pending)', fontWeight: 'bold' }}>
+                         Daily Dose: {patient.medTaken ? '✓ Recorded Taken' : '⚠️ Unconfirmed / Missed'}
+                      </div>
+                      {patient.notes && (
+                        <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '0.2rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                          📝 "{patient.notes}"
+                        </div>
+                      )}
+                    </div>
+
+                    <div className={styles.cardFooter} style={{ gap: '0.5rem' }}>
+                      <span className={styles.timeTag}>🕒 {patient.time}</span>
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <button className={styles.historyBtn} onClick={() => setHistoryPatient(patient)}>
+                           History
+                        </button>
+                        <button className={styles.prescribeBtn} onClick={() => handleOpenPrescribe(patient)}>
+                           Prescribe
+                        </button>
+                        <button className={styles.actionBtn} onClick={() => handleReviewRecord(patient)}>
+                          [ Review & Care Plan ]
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
         <div className={styles.panelGrid}>
-
           <div className={styles.panelBox}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem', gap: '0.5rem' }}>
-              <h3 className={styles.sectionHeading} style={{ color: 'var(--accent-cyan)', margin: 0 }}>💊 Prescription Refill Requests</h3>
+              <h3 className={styles.sectionHeading} style={{ color: 'var(--accent-cyan)', margin: 0 }}>Prescription Refill Requests</h3>
               <span className={styles.liveBadge}>🔴 LIVE</span>
             </div>
             {refillRequests.length === 0 ? (
@@ -610,7 +660,6 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
             )}
           </div>
 
-          {/* Missed Doses panel */}
           <div className={styles.panelBox}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem', gap: '0.5rem' }}>
               <h3 className={styles.sectionHeading} style={{ color: 'var(--danger-text)', margin: 0 }}>⚠️ Missed Doses Today</h3>
@@ -621,16 +670,86 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
                 {missedDoses.map(dose => (
-                  <div key={dose.id} className={styles.innerBox} style={{ borderColor: 'var(--missed-border)' }}>
-                    <div style={{ color: 'var(--text-main)', fontWeight: 'bold', fontSize: '0.85rem' }}>{dose.medication}</div>
-                    <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>Patient: {dose.patient}</div>
-                    <div style={{ color: 'var(--danger-text)', fontSize: '0.75rem', marginTop: '0.2rem' }}>Scheduled: {dose.scheduledFor}</div>
+                  <div key={dose._id} className={styles.innerBox} style={{ borderColor: 'var(--missed-border)' }}>
+                    <div style={{ color: 'var(--text-main)', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                      {dose.prescription ? `${dose.prescription.name} (${dose.prescription.dosage})` : 'Unknown medication'}
+                    </div>
+                    <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>Patient: {dose.patient?.name || 'Unknown'}</div>
+                    <div style={{ color: 'var(--danger-text)', fontSize: '0.75rem', marginTop: '0.2rem' }}>
+                      Scheduled: {new Date(dose.scheduledFor).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                    </div>
                   </div>
                 ))}
               </div>
             )}
           </div>
+        </div>
 
+        <div className={styles.panelBox} style={{ marginTop: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <h3 className={styles.sectionHeading} style={{ color: 'var(--ok)', margin: 0 }}>✅ Daily Dose Tracking</h3>
+            <span className={styles.liveBadge}>🔴 LIVE</span>
+          </div>
+
+          {doseError ? (
+            <p style={{ color: 'var(--danger-text)', fontSize: '0.85rem', margin: 0 }}>{doseError}</p>
+          ) : (
+            <>
+              <div style={{ display: 'flex', gap: '0.8rem', marginBottom: '0.9rem', flexWrap: 'wrap' }}>
+                {[
+                  { label: 'Taken', value: totalTakenToday, color: 'var(--ok)' },
+                  { label: 'Missed', value: totalMissedToday, color: 'var(--danger-text)' },
+                  { label: 'Pending', value: totalPendingToday, color: 'var(--pending)' },
+                ].map((s) => (
+                  <div key={s.label} className={styles.innerBox} style={{ flex: '1 1 110px' }}>
+                    <div style={{ color: 'var(--text-muted)', fontSize: '0.7rem', textTransform: 'uppercase' }}>{s.label} today</div>
+                    <div style={{ color: s.color, fontSize: '1.2rem', fontWeight: 'bold' }}>{s.value}</div>
+                  </div>
+                ))}
+              </div>
+
+              {doseGroups.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>No doses scheduled for today yet.</p>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '0.9rem' }}>
+                  {doseGroups.map((group) => (
+                    <div key={group.id} className={styles.innerBox}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
+                        <div style={{ color: 'var(--text-main)', fontWeight: 'bold', fontSize: '0.9rem' }}>{group.name}</div>
+                        <span style={{ color: group.adherence === null ? 'var(--text-muted)' : group.adherence >= 80 ? 'var(--ok)' : group.adherence >= 50 ? 'var(--pending)' : 'var(--danger-text)', fontWeight: 'bold', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                          {group.adherence === null ? 'No doses due yet' : `${group.adherence}% adherence`}
+                        </span>
+                      </div>
+                      <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem', marginBottom: '0.6rem' }}>
+                        {group.taken} taken · {group.missed} missed · {group.pending} pending
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', maxHeight: '240px', overflowY: 'auto' }}>
+                        {group.logs.map((log) => {
+                          const st = doseStatusStyle(log.status);
+                          const medLabel = log.prescription ? `${log.prescription.name} (${log.prescription.dosage})` : 'Unknown medication';
+                          return (
+                            <div key={log._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', background: 'var(--row-bg)', borderRadius: '4px', padding: '0.4rem 0.6rem' }}>
+                              <div>
+                                <div style={{ color: 'var(--text-main)', fontWeight: 'bold', fontSize: '0.8rem' }}>{medLabel}</div>
+                                <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
+                                  Scheduled {formatDoseTime(log.scheduledFor)}
+                                  {log.status === 'Taken' && log.takenAt ? ` · Recorded taken ${formatDoseTime(log.takenAt)}` : ''}
+                                </div>
+                              </div>
+                              <span style={{ color: st.color, fontWeight: 'bold', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
+                                {st.icon} {st.label}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         <div className={styles.panelBox} style={{ marginTop: '1.5rem' }}>
@@ -656,7 +775,6 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
         </div>
 
-        {/* MODAL: Care Plan */}
         {selectedPatient && (
           <div role="dialog" aria-modal="true" aria-label="Care plan" style={overlayStyle}>
             <div style={modalCardStyle('var(--brand-link)', '480px')}>
@@ -689,11 +807,10 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
         )}
 
-        {/* MODAL: Patient Reading History */}
         {historyPatient && (
           <div role="dialog" aria-modal="true" aria-label="Reading history" style={overlayStyle}>
             <div style={modalCardStyle('#6a1b9a', '680px', { maxWidth: '92%', maxHeight: '90vh', overflowY: 'auto' })}>
-              <h3 style={{ color: 'var(--history-accent)', marginTop: 0, marginBottom: '0.2rem' }}>📈 Reading History — {historyPatient.name}</h3>
+              <h3 style={{ color: 'var(--history-accent)', marginTop: 0, marginBottom: '0.2rem' }}>Reading History — {historyPatient.name}</h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginTop: 0 }}>
                 {historyPatient.condition} · plotting {historyCfg.label} ({historyCfg.unit})
               </p>
@@ -764,11 +881,10 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
         )}
 
-        {/* MODAL: Prescribe Medication */}
         {showPrescribeModal && prescribeTarget && (
           <div role="dialog" aria-modal="true" aria-label="Prescribe medication" style={overlayStyle}>
             <div style={modalCardStyle('var(--ok)', '440px')}>
-              <h3 style={{ color: 'var(--ok)', marginTop: 0 }}>💊 Prescribe Medication</h3>
+              <h3 style={{ color: 'var(--ok)', marginTop: 0 }}> Prescribe Medication</h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginBottom: '1rem' }}>
                 For: <strong style={{ color: 'var(--text-main)' }}>{prescribeTarget.name}</strong>
               </p>
@@ -839,11 +955,9 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
           </div>
         )}
 
-        {/* Telehealth video overlay */}
         {activeCallRoom && (
           <div role="dialog" aria-modal="true" aria-label="Telehealth session" style={{ ...overlayStyle, background: 'var(--overlay-strong)', flexDirection: 'column', zIndex: 2000 }}>
             <div style={{ width: '90%', height: '85%', background: 'var(--modal-bg)', border: '1px solid var(--brand-link)', borderRadius: '8px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-
               <div style={{ padding: '0.8rem 1.2rem', background: 'var(--inner-bg)', borderBottom: '1px solid var(--inner-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: 'var(--accent-cyan)', fontWeight: 'bold', fontSize: '0.9rem' }}>
                   🎥 Active Telehealth Bridge: {activeCallRoom}
@@ -855,7 +969,6 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
                   End Call & Disconnect
                 </button>
               </div>
-
               <iframe
                 src={`https://meet.jit.si/${activeCallRoom}#config.prejoinPageEnabled=false`}
                 title="Telehealth Session"

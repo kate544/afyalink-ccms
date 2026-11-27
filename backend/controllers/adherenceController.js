@@ -50,25 +50,24 @@ const markTaken = async (req, res) => {
   }
 };
 
-// @desc    Doctor views today's adherence records for their patients
-// @route   GET /api/adherence?status=Missed
+// @desc    Doctor views ALL adherence records for today (Taken, Missed, Pending)
+// @route   GET /api/adherence
 // @access  Private (doctor only)
 const getDoctorAdherence = async (req, res) => {
   try {
-    const { status } = req.query;
-    const query = {
+    // Fetch ALL today's records for this doctor's patients.
+    // We do this in one database query instead of 3 separate ones.
+    const records = await AdherenceLog.find({
       doctor: req.user._id,
       scheduledFor: { $gte: startOfDay(), $lte: endOfDay() },
-    };
-    if (status) query.status = status;
-
-    const records = await AdherenceLog.find(query)
+    })
       .populate('patient', 'name email')
       .populate('prescription', 'name dosage')
       .sort({ scheduledFor: -1 });
 
     res.json(records);
   } catch (error) {
+    console.error("Error fetching doctor adherence:", error);
     res.status(500).json({ success: false, error: error.message });
   }
 };

@@ -22,12 +22,9 @@ const CHRONIC_CONDITIONS = [
   'Other'
 ];
 
-const CONSULTATION_FEE = 1500; // KES
-
 // Turns 0797369845, +254 797 369845, 254797369845 or 797369845 into 254797369845.
-// Safaricom rejects any other format. Returns null if the number is invalid.
 const normalizeKenyanPhone = (raw) => {
-  let digits = String(raw || '').replace(/\D/g, ''); // strip +, spaces, dashes
+  let digits = String(raw || '').replace(/\D/g, ''); 
   if (digits.startsWith('254')) {
     // already international
   } else if (digits.startsWith('0')) {
@@ -38,10 +35,8 @@ const normalizeKenyanPhone = (raw) => {
   return /^254[71]\d{8}$/.test(digits) ? digits : null;
 };
 
-// Joins class names, skipping empty values
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
-// Shared inline-style helpers. They use CSS variables so they follow the light/dark theme.
 const overlayStyle = {
   position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
   background: 'var(--overlay)',
@@ -86,8 +81,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     return label.startsWith('meal.') ? m : label;
   };
 
-  // Uses the translation if it exists, otherwise a built-in English message
-  // (stops raw keys like "receipts.empty" showing up on screen)
   const tt = (key, fallback, vars) => {
     const value = t(key, vars);
     return !value || value === key ? fallback : value;
@@ -100,6 +93,7 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 
   const [mpesaPhone, setMpesaPhone] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState('single'); // 🆕 'single' or 'monthly'
   const [selectedSlot, setSelectedSlot] = useState('');
   const [activeCallRoom, setActiveCallRoom] = useState(null);
 
@@ -131,7 +125,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
   const [prescriptions, setPrescriptions] = useState([]);
   const [adherenceLogs, setAdherenceLogs] = useState([]);
 
-  // 💳 Payments live in MongoDB (GET /payments/mine)
   const [payments, setPayments] = useState([]);
   const [paying, setPaying] = useState(false);
 
@@ -150,15 +143,14 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     return () => clearInterval(interval);
   }, []);
 
-  // Saves a finished payment to MongoDB (POST /api/payments).
-  // A 409 means this reference was already saved, which is fine.
+  // 🆕 Updated to send selectedPlan
   const recordPayment = async (method, reference) => {
     try {
       await API.post('/payments', {
-        amount: CONSULTATION_FEE,
-        method, // must be 'M-Pesa' or 'Paystack' to match the Payment model
+        method, 
         reference,
-        description: 'Consultation Fee',
+        planType: selectedPlan, 
+        description: selectedPlan === 'single' ? 'Single Consultation' : 'Monthly Premium Subscription',
       });
     } catch (err) {
       if (err.response?.status !== 409) {
@@ -360,11 +352,10 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     setActiveCallRoom(`AfyaLink-Consultation-${displayName.replace(/\s+/g, '')}`);
   };
 
-  // 💳 M-Pesa: send the prompt, then save the payment in MongoDB once Safaricom accepts it.
+  // 🆕 Updated to accept dynamic amounts via plan
   const handleMpesaPayment = async () => {
     if (!mpesaPhone) return notify(t('pay.needPhone'));
 
-    // Safaricom only accepts 2547XXXXXXXX (no "+", no spaces)
     const phone = normalizeKenyanPhone(mpesaPhone);
     if (!phone) {
       return notify('❌ Enter a valid Safaricom number, e.g. 0712 345 678 or +254 712 345 678');
@@ -373,11 +364,13 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     if (paying) return;
     setPaying(true);
 
+    const amountToPay = selectedPlan === 'single' ? 500 : 1000;
+
     try {
       const response = await fetch('http://localhost:5000/api/mpesa/stk', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone, amount: amountToPay }), // Pass dynamic amount
       });
       const data = await response.json().catch(() => ({}));
 
@@ -396,16 +389,18 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     }
   };
 
-  // 💳 Paystack: open the card popup, then save the payment in MongoDB when it succeeds.
+  // 🆕 Updated to accept dynamic amounts via plan
   const handlePaystackPayment = async () => {
     if (paying) return;
     setPaying(true);
+
+    const amountToPay = selectedPlan === 'single' ? 500 : 1000;
 
     try {
       const res = await fetch('http://localhost:5000/api/paystack/initialize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: userEmail || 'patient@example.com', amount: CONSULTATION_FEE }),
+        body: JSON.stringify({ email: userEmail || 'patient@example.com', amount: amountToPay }),
       });
       const data = await res.json();
 
@@ -467,7 +462,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     <div lang={lang} className={`${styles.pageWrapper} ${isHighContrast ? styles.highContrastTheme : ''}`}>
       <div className={styles.dashboardContainer}>
 
-        {/* Header Block Layer */}
         <header className={styles.headerBlock} style={{ flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <h1 className={styles.title}>AfyaLink CCMS</h1>
@@ -492,7 +486,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
           </div>
         </header>
 
-        {/* User Profile Info Row */}
         <div className={styles.userRow}>
           <div className={styles.profileMeta}>
             <div className={styles.avatar}>{userInitials}</div>
@@ -508,9 +501,7 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
           <button className={styles.logoutBtn} onClick={onSignOut}>{t('common.signOut')}</button>
         </div>
 
-        {/* Main Dashboard Grid Layout */}
         <div className={styles.dashboardGrid}>
-          {/* Left Column: Metrics & Daily Med Schedule */}
           <div>
             <h3 className={styles.sectionHeading}>{t('baseline.heading')}</h3>
 
@@ -567,7 +558,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
               </>
             )}
 
-            {/* ⏰ Daily Medication Checklist Card */}
             <div className={styles.metricCard} style={{ marginTop: '1rem' }}>
               <span className={styles.cardLabel} style={{ color: 'var(--accent-cyan)' }}>⏰ {t('doses.heading')}</span>
               <div style={{ marginTop: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
@@ -614,7 +604,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
             </div>
           </div>
 
-          {/* Right Column: Historical Graph & Doctor Care Plan */}
           <div>
             <div className={styles.chartContainer}>
               <h3 className={styles.sectionHeading}>{t('chart.heading', { label: metricLabel, unit: metricCfg.unit })}</h3>
@@ -653,7 +642,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
               </div>
             </div>
 
-            {/* 🩺 Doctor's Clinical Notes & Instructions Card */}
             <div className={styles.chartContainer} style={{ marginTop: '1rem', padding: '1rem' }}>
               <h3 className={styles.sectionHeading} style={{ color: 'var(--accent-cyan)', marginBottom: '0.5rem' }}>👨‍⚕️ {t('careplan.heading')}</h3>
               {carePlan ? (
@@ -676,7 +664,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
           </div>
         </div>
 
-        {/* 💊 Active Prescriptions & Refill Management Section */}
         <div style={{ marginTop: '1.5rem', background: 'var(--panel)', backdropFilter: 'var(--panel-blur)', boxShadow: 'var(--panel-shadow)', border: '1px solid var(--panel-border)', padding: '1rem', borderRadius: '8px' }}>
           <h3 className={styles.sectionHeading} style={{ marginBottom: '0.8rem' }}>💊 {t('rx.heading')}</h3>
           {prescriptions.length === 0 ? (
@@ -729,7 +716,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
           )}
         </div>
 
-        {/* 🔘 ACTION TOOLBAR BUTTONS */}
         <div style={{ marginTop: '1.2rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.8rem' }}>
           <button onClick={handleOpenSettings} className={cx(styles.btn, styles.btnBlue, styles.btnLg)}>
             [+] {t('toolbar.log')}
@@ -743,20 +729,17 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
             💳 {t('toolbar.pay')}
           </button>
 
-          {/* Refreshes the list from the database every time it is opened */}
           <button onClick={() => { fetchPayments(); setShowHistoryModal(true); }} className={cx(styles.btn, styles.btnOutline, styles.btnLg)}>
             📜 {t('toolbar.receipts')}
           </button>
         </div>
 
-        {/* 🩺 MODAL 1: Dynamic Log Vitals & Chronic Condition */}
         {showModal && (
           <div role="dialog" aria-modal="true" aria-label={t('vitals.dialog')} style={overlayStyle}>
             <div style={modalCardStyle('var(--brand-link)', '440px', { maxHeight: '90vh', overflowY: 'auto' })}>
               <h3 style={{ color: 'var(--brand-link)', marginTop: 0 }}>🩺 {t('vitals.title')}</h3>
               <form onSubmit={handleSaveProfile}>
 
-                {/* Condition Selector */}
                 <div style={{ marginBottom: '1rem' }}>
                   <label style={fieldLabelStyle}>{t('vitals.condition')}</label>
                   <select aria-label={t('vitals.conditionAria')} value={tempCondition} onChange={(e) => setTempCondition(e.target.value)} style={fieldStyle}>
@@ -766,7 +749,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                   </select>
                 </div>
 
-                {/* Condition-Specific Input Fields */}
                 {(tempCondition === 'Asthma' || tempCondition === 'COPD') ? (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem', marginBottom: '1rem' }}>
                     <div>
@@ -806,7 +788,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                   </div>
                 )}
 
-                {/* Medication Adherence Checkbox */}
                 <div style={{ marginBottom: '1rem', background: 'var(--row-bg)', padding: '0.6rem', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <label htmlFor="modalMedCheck" style={{ color: 'var(--text-main)', fontSize: '0.8rem', cursor: 'pointer' }}>
                     💊 {t('vitals.tookMeds')}
@@ -820,7 +801,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                   />
                 </div>
 
-                {/* Symptom / Notes Log Input */}
                 <div style={{ marginBottom: '1.2rem' }}>
                   <label style={fieldLabelStyle}>{t('vitals.notes')}</label>
                   <textarea
@@ -833,7 +813,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                   />
                 </div>
 
-                {/* Modal Buttons */}
                 <div style={{ display: 'flex', gap: '0.8rem', justifyContent: 'flex-end' }}>
                   <button type="submit" className={cx(styles.btn, styles.btnBlue)}>
                     {t('vitals.save')}
@@ -847,7 +826,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
           </div>
         )}
 
-        {/* 📅 MODAL 2: Telehealth Booking */}
      {showScheduleModal && (
   <div role="dialog" aria-modal="true" aria-label={t('schedule.dialog')} style={overlayStyle}>
     <div style={modalCardStyle('var(--brand-link)', '400px')}>
@@ -864,7 +842,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
           >
             <option value="">{t('schedule.choose')}</option>
 
-            {/* TODAY */}
             <optgroup label="Today">
               <option value="Today at 8:00 AM (EAT)">Today at 8:00 AM (EAT)</option>
               <option value="Today at 9:00 AM (EAT)">Today at 9:00 AM (EAT)</option>
@@ -877,7 +854,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
               <option value="Today at 5:00 PM (EAT)">Today at 5:00 PM (EAT)</option>
             </optgroup>
 
-            {/* TOMORROW */}
             <optgroup label="Tomorrow">
               <option value="Tomorrow at 8:00 AM (EAT)">Tomorrow at 8:00 AM (EAT)</option>
               <option value="Tomorrow at 9:00 AM (EAT)">Tomorrow at 9:00 AM (EAT)</option>
@@ -890,7 +866,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
               <option value="Tomorrow at 5:00 PM (EAT)">Tomorrow at 5:00 PM (EAT)</option>
             </optgroup>
 
-            {/* IN 2 DAYS */}
             <optgroup label="In 2 Days">
               <option value="In 2 days at 9:00 AM (EAT)">In 2 days at 9:00 AM (EAT)</option>
               <option value="In 2 days at 10:00 AM (EAT)">In 2 days at 10:00 AM (EAT)</option>
@@ -900,7 +875,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
               <option value="In 2 days at 4:00 PM (EAT)">In 2 days at 4:00 PM (EAT)</option>
             </optgroup>
 
-            {/* IN 3 DAYS */}
             <optgroup label="In 3 Days">
               <option value="In 3 days at 9:00 AM (EAT)">In 3 days at 9:00 AM (EAT)</option>
               <option value="In 3 days at 10:00 AM (EAT)">In 3 days at 10:00 AM (EAT)</option>
@@ -910,7 +884,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
               <option value="In 3 days at 4:00 PM (EAT)">In 3 days at 4:00 PM (EAT)</option>
             </optgroup>
 
-            {/* THIS WEEKEND */}
             <optgroup label="This Weekend">
               <option value="Saturday at 9:00 AM (EAT)">Saturday at 9:00 AM (EAT)</option>
               <option value="Saturday at 10:00 AM (EAT)">Saturday at 10:00 AM (EAT)</option>
@@ -940,18 +913,50 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
   </div>
 )}
 
-        {/* 💳 MODAL 3: Pay Consultation Fee Gateway */}
+        {/* 💳 MODAL 3: Pay Consultation Fee Gateway (UPDATED FOR PLANS) */}
         {showPaymentModal && (
           <div role="dialog" aria-modal="true" aria-label={t('pay.dialog')} style={overlayStyle}>
-            <div style={modalCardStyle('var(--ok)', '420px')}>
-              <h3 style={{ color: 'var(--ok)', marginTop: 0 }}>💳 {t('pay.title')}</h3>
+            <div style={modalCardStyle('var(--ok)', '480px')}>
+              <h3 style={{ color: 'var(--ok)', marginTop: 0 }}>💳 Pay for Care</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Select a plan to continue.</p>
+
+              {/* PLAN SELECTION CARDS */}
+              <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.2rem' }}>
+                <div 
+                  onClick={() => setSelectedPlan('single')}
+                  style={{
+                    flex: 1, padding: '1rem', borderRadius: '8px', cursor: 'pointer',
+                    border: selectedPlan === 'single' ? '2px solid var(--ok)' : '1px solid var(--inner-border)',
+                    background: selectedPlan === 'single' ? 'var(--inner-bg)' : 'transparent'
+                  }}
+                >
+                  <div style={{ fontWeight: 'bold', color: 'var(--text-main)' }}>Single Consult</div>
+                  <div style={{ fontSize: '1.5rem', color: 'var(--ok)', fontWeight: 'bold' }}>KES 500</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>Valid for 1 consultation</div>
+                </div>
+
+                <div 
+                  onClick={() => setSelectedPlan('monthly')}
+                  style={{
+                    flex: 1, padding: '1rem', borderRadius: '8px', cursor: 'pointer',
+                    border: selectedPlan === 'monthly' ? '2px solid var(--ok)' : '1px solid var(--inner-border)',
+                    background: selectedPlan === 'monthly' ? 'var(--inner-bg)' : 'transparent'
+                  }}
+                >
+                  <div style={{ fontWeight: 'bold', color: 'var(--text-main)' }}>Monthly Premium</div>
+                  <div style={{ fontSize: '1.5rem', color: 'var(--ok)', fontWeight: 'bold' }}>KES 1,000</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>Unlimited tracking + 2 consults</div>
+                </div>
+              </div>
+
               <div style={{ marginBottom: '1.2rem' }}>
                 <label style={fieldLabelStyle}>{t('pay.mpesaLabel')}</label>
                 <input aria-label={t('pay.mpesaAria')} type="text" inputMode="tel" placeholder={t('pay.phonePlaceholder')} value={mpesaPhone} onChange={(e) => setMpesaPhone(e.target.value)} style={fieldStyle} />
                 <button onClick={handleMpesaPayment} disabled={paying} className={cx(styles.btn, styles.btnGreen, styles.btnFull)} style={{ marginTop: '0.6rem' }}>
-                  📲 {t('pay.send')}
+                  📲 {paying ? 'Sending...' : `Send M-Pesa STK Push (KES ${selectedPlan === 'single' ? '500' : '1,000'})`}
                 </button>
               </div>
+              
               <div style={{ borderTop: '1px solid var(--inner-border)', paddingTop: '1rem', marginTop: '1rem' }}>
                 <button onClick={handlePaystackPayment} disabled={paying} className={cx(styles.btn, styles.btnCyan, styles.btnFull)}>
                   💳 {t('pay.card')}
@@ -966,7 +971,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
           </div>
         )}
 
-        {/* 📜 MODAL 4: Payment Receipts (loaded from MongoDB) */}
         {showHistoryModal && (
           <div role="dialog" aria-modal="true" aria-label={t('receipts.dialog')} style={overlayStyle}>
             <div style={modalCardStyle('var(--brand-link)', '520px')}>
@@ -1009,7 +1013,6 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
           </div>
         )}
 
-        {/* 🎥 Patient Video Overlay */}
         {activeCallRoom && (
           <div role="dialog" aria-modal="true" aria-label={t('call.dialog')} style={{ ...overlayStyle, background: 'var(--overlay-strong)', flexDirection: 'column', zIndex: 2000 }}>
             <div style={{ width: '90%', height: '85%', background: 'var(--modal-bg)', border: '1px solid var(--ok)', borderRadius: '8px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
