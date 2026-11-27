@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
-// Single import of your auth middleware
+// Single import for my auth middleware
 const { protect, requireRole } = require('../middleware/authMiddleware');
 
 const {

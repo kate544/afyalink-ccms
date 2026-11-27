@@ -228,7 +228,7 @@ export default function Login({ onLoginSuccess }) {
               : t('login.submitRegister')}
           </button>
 
-          {/* 🆕 Hide register toggle for admin since public admin registration is blocked */}
+          {/*Hide register toggle for admin since public admin registration is blocked */}
           {role !== 'admin' && (
             <button
               type="button"

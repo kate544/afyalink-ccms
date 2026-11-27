@@ -67,7 +67,7 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
 
   const [savedCarePlans, setSavedCarePlans] = useState({});
   
-  // 🆕 Payment Status State
+  //Payment Status State
   const [paymentStatuses, setPaymentStatuses] = useState({});
 
   useEffect(() => {
@@ -123,7 +123,7 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
     return () => clearInterval(interval);
   }, []);
 
-  // 🆕 Fetch Payment Statuses whenever incomingPatients updates
+  //Fetch Payment Statuses whenever incomingPatients updates
   useEffect(() => {
     const fetchPaymentStatuses = async () => {
       const statuses = {};
@@ -554,7 +554,7 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
                         <span className={patient.status === 'Spike' ? styles.badgeSpike : styles.badgeNormal}>
                           ● {patient.status}
                         </span>
-                        {/* 🆕 PAYMENT BADGE */}
+                        {/*PAYMENT BADGE*/}
                         <span style={{ 
                           fontSize: '0.7rem', fontWeight: 'bold', padding: '2px 6px', 
                           borderRadius: '4px', background: badgeBg, color: '#fff',

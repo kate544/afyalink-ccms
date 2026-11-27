@@ -93,7 +93,7 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 
   const [mpesaPhone, setMpesaPhone] = useState('');
-  const [selectedPlan, setSelectedPlan] = useState('single'); // 🆕 'single' or 'monthly'
+  const [selectedPlan, setSelectedPlan] = useState('single'); // 'single' or 'monthly'
   const [selectedSlot, setSelectedSlot] = useState('');
   const [activeCallRoom, setActiveCallRoom] = useState(null);
 
@@ -143,7 +143,7 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     return () => clearInterval(interval);
   }, []);
 
-  // 🆕 Updated to send selectedPlan
+  // Updated to send selectedPlan
   const recordPayment = async (method, reference) => {
     try {
       await API.post('/payments', {
@@ -352,7 +352,7 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     setActiveCallRoom(`AfyaLink-Consultation-${displayName.replace(/\s+/g, '')}`);
   };
 
-  // 🆕 Updated to accept dynamic amounts via plan
+  // Updated to accept dynamic amounts via plan
   const handleMpesaPayment = async () => {
     if (!mpesaPhone) return notify(t('pay.needPhone'));
 
@@ -389,7 +389,7 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     }
   };
 
-  // 🆕 Updated to accept dynamic amounts via plan
+  // Updated to accept dynamic amounts via plan
   const handlePaystackPayment = async () => {
     if (paying) return;
     setPaying(true);
