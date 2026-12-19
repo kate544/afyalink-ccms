@@ -284,7 +284,7 @@ export default function DoctorDashboard({ userEmail, onSignOut }) {
 
   const [appointments] = useState([
     { id: 'APT-301', patient: 'Kathryn Mwamburi', slot: 'Today at 2:00 PM (EAT)', status: 'Confirmed' },
-    { id: 'APT-302', patient: 'David Omwamba', slot: 'Tomorrow at 10:00 AM (EAT)', status: 'Pending' }
+    { id: 'APT-302', patient: 'Victor Wambugu', slot: 'Tomorrow at 10:00 AM (EAT)', status: 'Pending' }
   ]);
 
   const handleApproveRefill = async (id, medName, patientName) => {

@@ -8,6 +8,8 @@ const formatKes = (n) => `KES ${Number(n || 0).toLocaleString()}`;
 const formatDateTime = (iso) =>
   new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 const PAYMENT_FILTERS = ['All', 'Completed', 'Pending', 'Failed'];
 
 export default function AdminDashboard({ userEmail, onSignOut }) {
@@ -77,6 +79,38 @@ export default function AdminDashboard({ userEmail, onSignOut }) {
   const visiblePayments =
     paymentFilter === 'All' ? payments : payments.filter((p) => p.status === paymentFilter);
 
+  // 🆕 ---- Doctor–patient assignments ----
+  const doctors = users.filter((u) => u.role === 'doctor');
+  const patients = users.filter((u) => u.role === 'patient');
+
+  // assignedDoctor can arrive as a plain id or as a populated { _id, name, email } object
+  const doctorIdOf = (u) => {
+    const ref = u.assignedDoctor;
+    return (ref && typeof ref === 'object' ? ref._id : ref) || null;
+  };
+
+  const doctorsById = Object.fromEntries(doctors.map((d) => [String(d._id), d]));
+
+  // The doctor this patient is under (null if none, or if that doctor account was deleted)
+  const doctorFor = (u) => {
+    const id = doctorIdOf(u);
+    return id ? doctorsById[String(id)] || null : null;
+  };
+
+  const wasAssignedToRemovedDoctor = (u) => Boolean(doctorIdOf(u)) && !doctorFor(u);
+
+  const caseloads = doctors.map((d) => ({
+    doctor: d,
+    patients: patients.filter((p) => String(doctorIdOf(p)) === String(d._id)),
+  }));
+
+  const caseloadById = Object.fromEntries(
+    caseloads.map((c) => [String(c.doctor._id), c.patients.length])
+  );
+
+  const unassignedPatients = patients.filter((p) => !doctorFor(p));
+  const assignedCount = patients.length - unassignedPatients.length;
+
   return (
     <div className={styles.pageWrapper}>
       <div className={styles.dashboardContainer}>
@@ -101,19 +135,26 @@ export default function AdminDashboard({ userEmail, onSignOut }) {
           <div className={styles.statBox}>
             <span className={styles.statLabel}>Total Patients</span>
             <div className={styles.statValue} style={{ color: 'var(--badge-patient-text)' }}>
-              {users.filter(u => u.role === 'patient').length}
+              {patients.length}
             </div>
           </div>
           <div className={styles.statBox}>
             <span className={styles.statLabel}>Medical Providers</span>
             <div className={styles.statValue} style={{ color: 'var(--badge-doctor-text)' }}>
-              {users.filter(u => u.role === 'doctor').length}
+              {doctors.length}
             </div>
           </div>
           <div className={styles.statBox}>
             <span className={styles.statLabel}>System Admins</span>
             <div className={styles.statValue} style={{ color: 'var(--badge-admin-text)' }}>
               {users.filter(u => u.role === 'admin').length}
+            </div>
+          </div>
+          {/* 🆕 Patients with no doctor */}
+          <div className={styles.statBox}>
+            <span className={styles.statLabel}>Unassigned Patients</span>
+            <div className={styles.statValue} style={{ color: unassignedPatients.length > 0 ? 'var(--pending)' : 'var(--ok)' }}>
+              {unassignedPatients.length}
             </div>
           </div>
           <div className={styles.statBox}>
@@ -128,6 +169,77 @@ export default function AdminDashboard({ userEmail, onSignOut }) {
               {completed.length} <span className={styles.statUnit}>/ {pending.length}</span>
             </div>
           </div>
+        </div>
+
+        {/* 🆕 Doctor–patient assignments */}
+        <div className={styles.tableContainer}>
+          <div className={styles.sectionHeader}>
+            <h3 className={styles.sectionHeading}>🩺 Doctor–Patient Assignments</h3>
+            {!loading && (
+              <span className={styles.mutedText}>
+                {assignedCount} of {plural(patients.length, 'patient')} assigned to a doctor
+              </span>
+            )}
+          </div>
+
+          {loading ? (
+            <p className={styles.mutedText}>Loading assignments...</p>
+          ) : doctors.length === 0 && patients.length === 0 ? (
+            <p className={styles.mutedText}>No doctors or patients registered yet.</p>
+          ) : (
+            <div className={styles.assignGrid}>
+              {caseloads.map(({ doctor, patients: list }) => (
+                <div key={doctor._id} className={styles.assignCard}>
+                  <div className={styles.assignHead}>
+                    <div>
+                      <div className={styles.assignName}>{doctor.name}</div>
+                      <div className={styles.cellSub}>{doctor.email}</div>
+                    </div>
+                    <span className={styles.countBadge}>{plural(list.length, 'patient')}</span>
+                  </div>
+
+                  {list.length === 0 ? (
+                    <p className={styles.emptyNote}>No patients assigned yet.</p>
+                  ) : (
+                    <ul className={styles.patientList}>
+                      {list.map((p) => (
+                        <li key={p._id} className={styles.patientItem}>
+                          <div className={styles.patientName}>{p.name}</div>
+                          <div className={styles.cellSub}>{p.email}</div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+
+              {/* Patients without a doctor */}
+              {unassignedPatients.length > 0 && (
+                <div className={`${styles.assignCard} ${styles.assignCardWarn}`}>
+                  <div className={styles.assignHead}>
+                    <div>
+                      <div className={styles.assignName}>Unassigned patients</div>
+                      <div className={styles.cellSub}>No doctor selected</div>
+                    </div>
+                    <span className={`${styles.countBadge} ${styles.countBadgeWarn}`}>
+                      {plural(unassignedPatients.length, 'patient')}
+                    </span>
+                  </div>
+                  <ul className={styles.patientList}>
+                    {unassignedPatients.map((p) => (
+                      <li key={p._id} className={styles.patientItem}>
+                        <div className={styles.patientName}>{p.name}</div>
+                        <div className={styles.cellSub}>
+                          {p.email}
+                          {wasAssignedToRemovedDoctor(p) && ' · previous doctor account was removed'}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Patient payments */}
@@ -205,32 +317,58 @@ export default function AdminDashboard({ userEmail, onSignOut }) {
                     <th>Name</th>
                     <th>Email</th>
                     <th>Role</th>
+                    <th>Assigned To</th>
                     <th>Registered</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map(user => (
-                    <tr key={user._id}>
-                      <td>{user.name}</td>
-                      <td>{user.email}</td>
-                      <td>
-                        <span className={`${styles.badge} ${styles[user.role]}`}>
-                          {user.role.toUpperCase()}
-                        </span>
-                      </td>
-                      <td>{new Date(user.createdAt).toLocaleDateString()}</td>
-                      <td>
-                        <button
-                          onClick={() => handleDeleteUser(user._id, user.name)}
-                          className={styles.deleteBtn}
-                          disabled={user.role === 'admin'}
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {users.map(user => {
+                    const assignedDoc = user.role === 'patient' ? doctorFor(user) : null;
+
+                    return (
+                      <tr key={user._id}>
+                        <td>{user.name}</td>
+                        <td>{user.email}</td>
+                        <td>
+                          <span className={`${styles.badge} ${styles[user.role]}`}>
+                            {user.role.toUpperCase()}
+                          </span>
+                        </td>
+                        {/* 🆕 Patients: their doctor. Doctors: their caseload. */}
+                        <td>
+                          {user.role === 'patient' ? (
+                            assignedDoc ? (
+                              <div>
+                                <span className={styles.docChip}>{assignedDoc.name}</span>
+                                <div className={styles.cellSub}>{assignedDoc.email}</div>
+                              </div>
+                            ) : (
+                              <span className={styles.unassignedTag}>
+                                {wasAssignedToRemovedDoctor(user) ? 'Doctor removed' : 'Unassigned'}
+                              </span>
+                            )
+                          ) : user.role === 'doctor' ? (
+                            <span className={styles.mutedText}>
+                              {plural(caseloadById[String(user._id)] || 0, 'patient')}
+                            </span>
+                          ) : (
+                            <span className={styles.mutedText}>—</span>
+                          )}
+                        </td>
+                        <td>{new Date(user.createdAt).toLocaleDateString()}</td>
+                        <td>
+                          <button
+                            onClick={() => handleDeleteUser(user._id, user.name)}
+                            className={styles.deleteBtn}
+                            disabled={user.role === 'admin'}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -73,6 +73,17 @@ export const translations = {
     'careplan.none': "Your doctor hasn't added a care plan for you yet.",
     'careplan.loading': 'Loading your care plan…',
 
+    // care team
+    'careteam.heading': 'My Care Team',
+    'careteam.loading': 'Loading your care team…',
+    'careteam.reviews': 'Your readings, doses and alerts go to this doctor.',
+    'careteam.none': 'No doctor assigned yet. Choose one so your readings, doses and alerts reach a clinician.',
+    'careteam.noneShort': 'No doctor assigned',
+    'careteam.choose': 'Choose your doctor',
+    'careteam.confirm': 'Confirm doctor',
+    'careteam.chosen': '✅ {name} is now your doctor.',
+    'careteam.failed': '❌ Could not set your doctor — please try again.',
+
     // prescriptions
     'rx.heading': 'ACTIVE PRESCRIPTIONS & REFILLS',
     'rx.empty': 'No active prescriptions yet — your doctor needs to add one.',
@@ -275,6 +286,17 @@ export const translations = {
     'careplan.none': 'Daktari wako bado hajakuwekea mpango wa matibabu.',
     'careplan.loading': 'Inapakia mpango wako wa matibabu…',
 
+    // care team
+    'careteam.heading': 'Timu Yangu ya Matibabu',
+    'careteam.loading': 'Inapakia timu yako ya matibabu…',
+    'careteam.reviews': 'Vipimo, dawa na tahadhari zako humfikia daktari huyu.',
+    'careteam.none': 'Bado hujapangiwa daktari. Chagua mmoja ili vipimo, dawa na tahadhari zako zimfikie daktari.',
+    'careteam.noneShort': 'Hujapangiwa daktari',
+    'careteam.choose': 'Chagua daktari wako',
+    'careteam.confirm': 'Thibitisha daktari',
+    'careteam.chosen': '✅ {name} sasa ni daktari wako.',
+    'careteam.failed': '❌ Imeshindwa kuweka daktari wako — tafadhali jaribu tena.',
+    
     'rx.heading': 'MAAGIZO YA DAWA NA KUJAZA TENA',
     'rx.empty': 'Hakuna maagizo ya dawa bado — daktari wako anahitaji kuweka moja.',
     'rx.active': 'Inatumika',

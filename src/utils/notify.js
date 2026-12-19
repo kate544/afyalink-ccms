@@ -4,8 +4,6 @@
 // drop-in replacement: same call shape, but it shows an in-page message
 // (rendered by <ToastHost />) inside a proper ARIA live region.
 //
-// The message type is inferred from the leading emoji the code already used:
-//   ❌ -> error, ⚠️ -> warning, anything else -> success.
 
 let listeners = [];
 let nextId = 1;

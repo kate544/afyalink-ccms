@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import styles from './PatientDashboard.module.css';
 import API from '../../utils/api';
 import { getMetricConfig, buildSeries } from '../../utils/vitalsMetrics';
@@ -81,6 +81,8 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     return label.startsWith('meal.') ? m : label;
   };
 
+  // Uses the translation if it exists, otherwise the built-in English text
+  // (stops raw keys like "careteam.heading" showing up on screen)
   const tt = (key, fallback, vars) => {
     const value = t(key, vars);
     return !value || value === key ? fallback : value;
@@ -121,6 +123,13 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
 
   const [carePlan, setCarePlan] = useState(null);
   const [carePlanLoaded, setCarePlanLoaded] = useState(false);
+  // My Care Team: which doctor this patient is assigned to.
+  // `unavailable` becomes true when the backend has no /care-team route (404),
+  // and the card is hidden instead of showing errors.
+  const [careTeam, setCareTeam] = useState({ loaded: false, doctor: null, unavailable: false });
+  const [doctorOptions, setDoctorOptions] = useState([]);
+  const [pickedDoctor, setPickedDoctor] = useState('');
+  const careTeamRequested = useRef(false);
 
   const [prescriptions, setPrescriptions] = useState([]);
   const [adherenceLogs, setAdherenceLogs] = useState([]);
@@ -298,6 +307,45 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     return () => clearInterval(interval);
   }, []);
 
+  // Loads the assigned doctor. If there is none, also loads the list to pick from.
+  // A 404 means the backend has no /care-team route, so the card is hidden.
+  const loadCareTeam = async () => {
+    try {
+      const res = await API.get('/care-team/mine');
+      const doctor = res.data?.doctor || null;
+      setCareTeam({ loaded: true, doctor, unavailable: false });
+      if (!doctor) {
+        try {
+          const list = await API.get('/auth/doctors');
+          setDoctorOptions(Array.isArray(list.data) ? list.data : (list.data?.doctors || []));
+        } catch (listErr) {
+          setDoctorOptions([]);
+        }
+      }
+    } catch (err) {
+      setCareTeam({ loaded: true, doctor: null, unavailable: err.response?.status === 404 });
+    }
+  };
+
+  // Only asks once (also avoids the double request React dev mode makes)
+  useEffect(() => {
+    if (careTeamRequested.current) return;
+    careTeamRequested.current = true;
+    loadCareTeam();
+  }, []);
+
+  const handleChooseDoctor = async () => {
+    if (!pickedDoctor) return;
+    try {
+      const res = await API.post('/care-team/select', { doctorId: pickedDoctor });
+      setCareTeam({ loaded: true, doctor: res.data.doctor, unavailable: false });
+      notify(tt('careteam.chosen', `Your doctor is now ${res.data.doctor.name}.`, { name: res.data.doctor.name }));
+      fetchHistory(); // earlier readings are now forwarded to this doctor
+    } catch (err) {
+      notify(err.response?.data?.error ? `❌ ${err.response.data.error}` : tt('careteam.failed', 'Could not assign that doctor. Please try again.'));
+    }
+  };
+
   const handleOpenSettings = () => {
     setTempCondition(CHRONIC_CONDITIONS.includes(chronicCondition) ? chronicCondition : CHRONIC_CONDITIONS[0]);
     setSystolic(''); setDiastolic(''); setPeakFlow(''); setSpO2(''); setBloodGlucose(''); setMealContext('Fasting'); setMedicationTakenToday(true); setSymptomNotes('');
@@ -458,6 +506,8 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
   const metricLabel = t(`metric.${metricCfg.key}`);
   const chartSeries = buildSeries(telemetryHistory, metricCfg, 7, locale);
 
+  const doctorFallbackLabel = tt('login.doctorFallback', 'Doctor');
+
   return (
     <div lang={lang} className={`${styles.pageWrapper} ${isHighContrast ? styles.highContrastTheme : ''}`}>
       <div className={styles.dashboardContainer}>
@@ -495,6 +545,11 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
               </div>
               <div className={styles.profileId}>
                 {userEmail} | <span className={styles.conditionHighlight}>📋 {chronicCondition ? conditionLabel(chronicCondition) : t('profile.noCondition')}</span>
+                {!careTeam.unavailable && (
+                  <>
+                    {' '}| <span className={styles.conditionHighlight}>👨‍⚕️ {careTeam.loaded ? (careTeam.doctor ? careTeam.doctor.name : tt('careteam.noneShort', 'No doctor yet')) : '…'}</span>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -661,6 +716,54 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
                 </p>
               )}
             </div>
+
+            {/* 👨‍⚕️ My Care Team (hidden when the backend has no /care-team route) */}
+            {!careTeam.unavailable && (
+              <div className={styles.chartContainer} style={{ marginTop: '1rem', padding: '1rem' }} role="region" aria-label={tt('careteam.heading', 'My Care Team')}>
+                <h3 className={styles.sectionHeading} style={{ color: 'var(--accent-cyan)', marginBottom: '0.5rem' }}>👨‍⚕️ {tt('careteam.heading', 'My Care Team')}</h3>
+                {!careTeam.loaded ? (
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>{tt('careteam.loading', 'Loading your care team…')}</p>
+                ) : careTeam.doctor ? (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+                      <div className={styles.avatar} aria-hidden="true">{getInitials(careTeam.doctor.name, '')}</div>
+                      <div>
+                        <div style={{ color: 'var(--text-main)', fontWeight: 'bold', fontSize: '1.05rem' }}>{careTeam.doctor.name}</div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>{careTeam.doctor.specialty || doctorFallbackLabel}</div>
+                      </div>
+                    </div>
+                    <p style={{ color: 'var(--text-body)', fontSize: '0.8rem', margin: '0.7rem 0 0 0' }}>{tt('careteam.reviews', 'Your doctor reviews the readings you log.')}</p>
+                  </>
+                ) : (
+                  <>
+                    <p style={{ color: 'var(--warn-text)', fontSize: '0.85rem', fontWeight: 'bold', margin: '0 0 0.7rem 0' }}>{tt('careteam.none', 'You have not chosen a doctor yet.')}</p>
+                    <label htmlFor="pickDoctor" style={fieldLabelStyle}>{tt('careteam.choose', 'Choose your doctor')}</label>
+                    <select id="pickDoctor" value={pickedDoctor} onChange={(e) => setPickedDoctor(e.target.value)} style={fieldStyle}>
+                      <option value="">-- {tt('careteam.choose', 'Choose your doctor')} --</option>
+                      {doctorOptions.map((doc) => (
+                        <option key={doc._id} value={doc._id}>
+                          {doc.name} ({doc.specialty || doctorFallbackLabel})
+                        </option>
+                      ))}
+                    </select>
+                    {doctorOptions.length === 0 && (
+                      <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', margin: '0.4rem 0 0 0' }}>
+                        {tt('careteam.noDoctors', 'No doctors are available to choose yet.')}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleChooseDoctor}
+                      disabled={!pickedDoctor}
+                      className={cx(styles.btn, styles.btnBlue, styles.btnSm)}
+                      style={{ marginTop: '0.6rem' }}
+                    >
+                      {tt('careteam.confirm', 'Confirm doctor')}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

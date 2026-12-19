@@ -1,10 +1,10 @@
 const axios = require('axios');
 
 // Replace these strings with keys from your Safaricom Portal Sandbox App
-const consumerKey = "h9ed1B76ddo70SLvPm3L1Ti2owdGf6G0PY7c0RDrWBEImUgm";
-const consumerSecret = "d2Ik6obq27YSFGFhtEpHXGRoC2ExmZ9NhI6EP80vzWmT8F0pcEe5K2PKptcAL0Qs";
-const shortCode = "174379"; // Standard Safaricom Sandbox Lipa Na M-Pesa shortcode
-const passkey = "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919";
+const consumerKey = process.env.MPESA_CONSUMER_KEY;
+const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
+const shortCode = process.env.MPESA_SHORTCODE || "174379";
+const passkey = process.env.MPESA_PASSKEY;
 
 // Middleware to generate M-Pesa API OAuth Token
 const getMpesaToken = async (req, res, next) => {

@@ -311,6 +311,108 @@
 }
 
 /* ============================================================
+   Doctor–patient assignments
+   ============================================================ */
+.assignGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1rem;
+}
+
+.assignCard {
+  background: var(--inner-bg);
+  border: 1px solid var(--inner-border);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+/* Patients with no doctor: dashed amber border so it stands out */
+.assignCardWarn {
+  border-style: dashed;
+  border-color: var(--pending);
+}
+
+.assignHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.assignName {
+  color: var(--text-main);
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.countBadge {
+  background: var(--badge-doctor-bg);
+  color: var(--badge-doctor-text);
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.countBadgeWarn {
+  background: var(--pending-bg);
+  color: var(--pending);
+}
+
+.patientList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.patientItem {
+  background: var(--row-hover);
+  border-radius: 6px;
+  padding: 0.45rem 0.65rem;
+}
+
+.patientName {
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.emptyNote {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* Used in the System Users table */
+.docChip {
+  display: inline-block;
+  background: var(--badge-doctor-bg);
+  color: var(--badge-doctor-text);
+  padding: 0.15rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.unassignedTag {
+  display: inline-block;
+  background: var(--pending-bg);
+  color: var(--pending);
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* ============================================================
    Badges
    ============================================================ */
 .badge {
