@@ -415,7 +415,7 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     const amountToPay = selectedPlan === 'single' ? 500 : 1000;
 
     try {
-      const response = await fetch('http://localhost:5000/api/mpesa/stk', {
+      const response = await fetch(`${API.defaults.baseURL}/mpesa/stk`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, amount: amountToPay }), // Pass dynamic amount
@@ -445,7 +445,7 @@ export default function PatientDashboard({ userEmail, userName, onSignOut }) {
     const amountToPay = selectedPlan === 'single' ? 500 : 1000;
 
     try {
-      const res = await fetch('http://localhost:5000/api/paystack/initialize', {
+      const res = await fetch(`${API.defaults.baseURL}/paystack/initialize`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: userEmail || 'patient@example.com', amount: amountToPay }),
