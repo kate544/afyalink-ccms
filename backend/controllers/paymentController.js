@@ -1,6 +1,9 @@
 const Payment = require('../models/Payment');
 const User = require('../models/User');
 
+const STANDARD_FEE = Number(process.env.CONSULTATION_FEE_STANDARD) || 500;
+const PREMIUM_FEE = Number(process.env.CONSULTATION_FEE_PREMIUM) || 1000;
+
 // @desc    Record a new payment
 // @route   POST /api/payments
 // @access  Private (patient only)
