@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { sendSms } = require('./utils/smsService');
+const { sendSms } = require('./Utils/smsService');
 
 (async () => {
   console.log('📤 Sending test SMS to:', process.env.ALERT_TEST_DOCTOR_PHONE);

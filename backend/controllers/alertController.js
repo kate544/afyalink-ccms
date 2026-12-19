@@ -1,5 +1,5 @@
 const Alert = require('../models/Alert');
-const { sendSms } = require('../utils/smsService');
+const { sendSms } = require('../Utils/smsService');
 
 // @desc    Patient triggers an emergency SOS alert
 // @route   POST /api/alerts/sos
