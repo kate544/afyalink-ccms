@@ -69,6 +69,6 @@ app.get('/api/_test/run-cron', async (req, res) => {
   res.json({ ok: true, message: 'Cron cycle triggered manually' });
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 Server monitoring stream active on gateway connection: http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => { 
+ console.log(`Server running on port ${PORT}`);
 });
